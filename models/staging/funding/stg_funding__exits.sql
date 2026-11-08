@@ -27,10 +27,10 @@ renamed as (
         case when type = 'mergers' then 'merger' else type end as exit_type,
         valueEur as exit_value_eur,
         nullif(trim(currency), '') as currency,
-        nullif(trim(acquirors), '') as acquirers,
+        nullif(trim({{ repair_mojibake("acquirors") }}), '') as acquirers,
         nullif(trim(acquirorHqCountry), '') as acquirer_hq_country,
 
-        company.name as company_name,
+        {{ repair_mojibake("company.name") }} as company_name,
         company.country as company_country,
         company.pageurl as company_url,
         dump_date

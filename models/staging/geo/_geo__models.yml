@@ -1,0 +1,17 @@
+models:
+  - name: stg_geo__communes
+    description: >
+      French communes from the latest geo.api.gouv.fr dump, used to geocode the
+      cities typed in funding rounds. Several communes can share a name.
+    columns:
+      - name: commune_code
+        description: INSEE code of the commune (not the postal code).
+        data_tests:
+          - unique
+          - not_null
+      - name: city_key
+        description: Matching key built by the city_key macro, the same one applied to the cities of funding rounds.
+        data_tests:
+          - not_null
+      - name: population
+        description: Municipal population; breaks ties between communes of the same name.

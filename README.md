@@ -6,7 +6,7 @@ The goal is a visual cockpit of the ecosystem: filter companies by sector, regio
 
 ## Data source
 
-Funding rounds and exits come from the [Tech.eu Funding Explorer](https://funding.tech.eu) public API, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every figure shown by this project cites the source. Raw data is not stored in this repository.
+Funding rounds and exits come from the [Tech.eu Funding Explorer](https://funding.tech.eu) public API, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every figure shown by this project cites the source. Cities are geocoded with the French communes of the [API Découpage administratif](https://geo.api.gouv.fr) (Licence Ouverte Etalab 2.0). Raw data is not stored in this repository.
 
 ## Stack
 
@@ -19,10 +19,10 @@ Funding rounds and exits come from the [Tech.eu Funding Explorer](https://fundin
 Collect the raw data (Python 3, no dependency):
 
 ```sh
-python3 extract/fetch_funding.py
+make collect
 ```
 
-This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps). An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
+This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps), plus `communes.json` and its manifest. An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
 Build the dbt models (dbt 2 with its built-in DuckDB adapter; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`):
 

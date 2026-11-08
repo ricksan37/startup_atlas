@@ -3,6 +3,7 @@ version: "1.0.0"
 profile: startup_atlas_fr
 
 model-paths: ["models"]
+macro-paths: ["macros"]
 seed-paths: ["seeds"]
 test-paths: ["tests"]
 

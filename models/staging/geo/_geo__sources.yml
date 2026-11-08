@@ -1,0 +1,12 @@
+sources:
+  - name: geo
+    description: >
+      French communes from the API Découpage administratif (geo.api.gouv.fr,
+      Licence Ouverte Etalab 2.0), one dump per collection date under data/raw/,
+      written by extract/fetch_communes.py.
+    config:
+      meta:
+        external_location: "read_json_auto('data/raw/*/{name}.json', filename = true)"
+    tables:
+      - name: communes
+        description: One JSON record per commune with its centre point, department, region and population.

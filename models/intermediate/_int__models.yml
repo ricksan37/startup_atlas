@@ -41,6 +41,36 @@ models:
         data_tests:
           - not_null
 
+  - name: int_cities_geocoded
+    description: >
+      One row per distinct city key found in funding rounds, placed on a
+      commune when possible so the cockpit can map companies and filter them
+      by department and region. Join to companies with the city_key macro.
+    columns:
+      - name: city_key
+        data_tests:
+          - unique
+          - not_null
+      - name: match_method
+        description: >
+          How the city was resolved: correction (city_corrections seed), exact
+          (one commune with this name), most_populous_homonym (several communes,
+          the most populous kept), department_only, region_only, foreign or
+          unmatched. Lets the cockpit flag uncertain placements.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['correction', 'exact', 'most_populous_homonym', 'department_only',
+                         'region_only', 'foreign', 'unmatched']
+      - name: commune_code
+        description: INSEE code of the commune; null when only a department, a region or a foreign place is known.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_geo__communes')
+                field: commune_code
+
 unit_tests:
   - name: test_int_companies_joined_one_row_per_company_rounds_win
     description: >
@@ -90,3 +120,43 @@ unit_tests:
         - {round_investor_id: "00000000-0000-0000-0000-000000000001|alven", investor_key: alven, investor_name: Alven Capital}
         - {round_investor_id: "00000000-0000-0000-0000-000000000002|bpifrance", investor_key: bpifrance, investor_name: Bpifrance}
         - {round_investor_id: "00000000-0000-0000-0000-000000000002|alven", investor_key: alven, investor_name: Alven Capital}
+
+  - name: test_int_cities_geocoded_resolution_order
+    description: >
+      A correction beats a more populous homonym (Saint-Denis); an uncorrected
+      homonym takes the most populous commune (Montreuil); "St" reads as
+      "Saint"; a department-only correction gets its region; a foreign city
+      has no commune; an unknown city stays unmatched.
+    model: int_cities_geocoded
+    given:
+      - input: ref('stg_funding__rounds')
+        format: sql
+        rows: |
+          select 'Saint-Denis' as company_city union all
+          select 'Montreuil' union all
+          select 'St Malo' union all
+          select 'Gironde' union all
+          select 'London' union all
+          select 'Franceau' union all
+          select null
+      - input: ref('stg_geo__communes')
+        rows:
+          - {commune_code: "93066", commune_name: Saint-Denis, city_key: saint denis, department_code: "93", department_name: Seine-Saint-Denis, region_code: "11", region_name: Île-de-France, population: 149077}
+          - {commune_code: "97411", commune_name: Saint-Denis, city_key: saint denis, department_code: "974", department_name: La Réunion, region_code: "04", region_name: La Réunion, population: 155634}
+          - {commune_code: "93048", commune_name: Montreuil, city_key: montreuil, department_code: "93", department_name: Seine-Saint-Denis, region_code: "11", region_name: Île-de-France, population: 111934}
+          - {commune_code: "85148", commune_name: Montreuil, city_key: montreuil, department_code: "85", department_name: Vendée, region_code: "52", region_name: Pays de la Loire, population: 818}
+          - {commune_code: "35288", commune_name: Saint-Malo, city_key: saint malo, department_code: "35", department_name: Ille-et-Vilaine, region_code: "53", region_name: Bretagne, population: 47439}
+          - {commune_code: "33063", commune_name: Bordeaux, city_key: bordeaux, department_code: "33", department_name: Gironde, region_code: "75", region_name: Nouvelle-Aquitaine, population: 261804}
+      - input: ref('city_corrections')
+        rows:
+          - {city_key: saint denis, commune_code: "93066", department_code: null, region_code: null, is_foreign: false}
+          - {city_key: gironde, commune_code: null, department_code: "33", region_code: null, is_foreign: false}
+          - {city_key: london, commune_code: null, department_code: null, region_code: null, is_foreign: true}
+    expect:
+      rows:
+        - {city_key: saint denis, match_method: correction, commune_code: "93066", department_code: "93"}
+        - {city_key: montreuil, match_method: most_populous_homonym, commune_code: "93048", department_code: "93"}
+        - {city_key: saint malo, match_method: exact, commune_code: "35288", department_code: "35"}
+        - {city_key: gironde, match_method: department_only, commune_code: null, department_code: "33", region_code: "75"}
+        - {city_key: london, match_method: foreign, commune_code: null, department_code: null}
+        - {city_key: franceau, match_method: unmatched, commune_code: null, department_code: null}

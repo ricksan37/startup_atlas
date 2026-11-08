@@ -1,0 +1,47 @@
+city_key,commune_code,department_code,region_code,is_foreign
+besacon,25056,,,false
+biot sophia antipolis,06018,,,false
+boulogne,92012,,,false
+brehan loudeac,22136,,,false
+clermont,63113,,,false
+illkirch,67218,,,false
+le chesnay,78158,,,false
+le puy,43157,,,false
+le seyne sur mer,83126,,,false
+levallois,92044,,,false
+maisons laffite,78358,,,false
+marseilles,13055,,,false
+montbonnot,38249,,,false
+montepellier,34172,,,false
+montpelier,34172,,,false
+neuilly,92051,,,false
+olonne sur mer,85194,,,false
+par,75056,,,false
+pari,75056,,,false
+saint denis,93066,,,false
+saint ouen,93070,,,false
+seynod,74010,,,false
+sophia antipolis,06152,,,false
+tassin,69244,,,false
+velizy,78640,,,false
+villefranche,69264,,,false
+villeurbane,69266,,,false
+gironde,,33,,false
+isere,,38,,false
+sarthe,,72,,false
+savoie,,73,,false
+yvelines,,78,,false
+corse,,,94,false
+ile de france,,,11,false
+midi pyrenees,,,76,false
+nouvelle aquitaine,,,75,false
+occitanie,,,76,false
+pays de la loire,,,52,false
+berlin,,,,true
+brussels,,,,true
+liege,,,,true
+london,,,,true
+montreal,,,,true
+moscow,,,,true
+singapore,,,,true
+zug,,,,true

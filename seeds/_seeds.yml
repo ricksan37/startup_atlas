@@ -32,3 +32,25 @@ seeds:
         data_tests:
           - unique
           - not_null
+
+  - name: city_corrections
+    description: >
+      Manual geocoding of city names the automatic match gets wrong or misses,
+      validated by hand on 2026-11-08: short names, typos, merged communes,
+      homonym traps (Saint-Denis is the one in Seine-Saint-Denis, not La
+      Réunion), department or region names typed as a city, and foreign cities.
+      Exactly one of commune_code, department_code, region_code or
+      is_foreign = true is set on each row.
+    config:
+      column_types:
+        city_key: varchar
+        commune_code: varchar
+        department_code: varchar
+        region_code: varchar
+        is_foreign: boolean
+    columns:
+      - name: city_key
+        description: Key built by the city_key macro from the city as typed in the source.
+        data_tests:
+          - unique
+          - not_null

@@ -33,12 +33,12 @@ renamed as (
         nullif(trim(currency), '') as currency,
         fx.rate as fx_rate_to_eur,
 
-        company.name as company_name,
+        {{ repair_mojibake("company.name") }} as company_name,
         company.country as company_country,
-        nullif(trim(company.city), '') as company_city,
+        nullif(trim({{ repair_mojibake("company.city") }}), '') as company_city,
         company.founded as company_founded_year,
         company.sectors as company_sectors,
-        investors,
+        list_transform(investors, lambda i: {{ repair_mojibake("i") }}) as investors,
 
         source.domain as source_domain,
         source.tier as source_tier,
