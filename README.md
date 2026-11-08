@@ -24,6 +24,14 @@ python3 extract/fetch_funding.py
 
 This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps). An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
+Read the data profile, which documents coverage, quality and the rules handed to dbt:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/jupyter lab notebooks/01_data_profile.ipynb
+```
+
 Explore a dump in the browser with `duckdb -ui`, for example:
 
 ```sql
