@@ -24,5 +24,12 @@ target/
 dbt_packages/
 logs/
 
+# Jupyter
+.ipynb_checkpoints/
+
+# dbt anonymous user id (telemetry)
+.user.yml
+
 # OS
 .DS_Store
+dbt_internal_packages/

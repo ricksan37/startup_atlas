@@ -1,0 +1,10 @@
+name: startup_atlas_fr
+version: "1.0.0"
+profile: startup_atlas_fr
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+# Layer materializations are added with the first model of each layer:
+# dbt 2 rejects configuration paths that match no model.

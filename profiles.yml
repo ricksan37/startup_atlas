@@ -1,0 +1,6 @@
+startup_atlas_fr:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/warehouse.duckdb

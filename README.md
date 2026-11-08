@@ -24,6 +24,13 @@ python3 extract/fetch_funding.py
 
 This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps). An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
+Build the dbt models (dbt 2 with its built-in DuckDB adapter; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`):
+
+```sh
+make debug
+make build
+```
+
 Read the data profile, which documents coverage, quality and the rules handed to dbt:
 
 ```sh
