@@ -14,6 +14,12 @@ exits as (
 
 ),
 
+cities as (
+
+    select * from {{ ref('int_cities_geocoded') }}
+
+),
+
 {# any_value is safe here: the source repeats the same company attributes on
    every round of a company. #}
 companies_from_rounds as (
@@ -59,6 +65,28 @@ joined as (
     full outer join companies_from_exits as e
         on r.company_id = e.company_id
 
+),
+
+{# Geography is attached here, once, so every mart reads the same company
+   attributes. #}
+with_geography as (
+
+    select
+        joined.*,
+        cities.match_method as city_match_method,
+        cities.is_foreign as city_is_foreign,
+        cities.commune_code,
+        cities.commune_name,
+        cities.department_code,
+        cities.department_name,
+        cities.region_code,
+        cities.region_name,
+        cities.latitude,
+        cities.longitude
+    from joined
+    left join cities
+        on {{ city_key('joined.company_city') }} = cities.city_key
+
 )
 
-select * from joined
+select * from with_geography

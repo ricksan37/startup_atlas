@@ -4,6 +4,8 @@ models:
       One row per company found in the funding rounds, the exits, or both.
       Companies known only through an exit have no city, founding year or
       sectors, because the exits endpoint does not provide them.
+      Geography comes from int_cities_geocoded, so every mart shares the same
+      company attributes.
     columns:
       - name: company_id
         data_tests:
@@ -76,7 +78,8 @@ unit_tests:
     description: >
       A company with two rounds gives one row; a company in both sources keeps
       the city from its rounds and has both flags; an exit-only company has no
-      city and has_rounds false.
+      city and has_rounds false; a geocoded city brings its commune, an
+      ungeocoded one leaves it null.
     model: int_companies_joined
     given:
       - input: ref('stg_funding__rounds')
@@ -88,10 +91,13 @@ unit_tests:
         rows:
           - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
           - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
+      - input: ref('int_cities_geocoded')
+        rows:
+          - {city_key: paris, commune_code: "75056", department_code: "75"}
     expect:
       rows:
-        - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris, has_rounds: true, has_exit: false}
-        - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon, has_rounds: true, has_exit: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris, has_rounds: true, has_exit: false, commune_code: "75056"}
+        - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon, has_rounds: true, has_exit: true, commune_code: null}
         - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma, company_city: null, has_rounds: false, has_exit: true}
 
   - name: test_int_round_investors_normalized_merges_and_names

@@ -1,0 +1,114 @@
+models:
+  - name: dim_companies
+    description: >
+      One row per company found in the funding rounds or the exits, with its
+      geography, funding summary and latest exit. Source of the cockpit's
+      company list, map and company card. Totals only add disclosed amounts.
+    columns:
+      - name: company_id
+        data_tests:
+          - unique
+          - not_null
+      - name: last_round_stage
+        description: Stage of the most recent round; same-day rounds are ordered by amount, then id.
+      - name: disclosed_raised_eur
+        description: Sum of the rounds whose amount is known; null when none is. Not a complete total unless is_raised_total_complete.
+      - name: is_raised_total_complete
+        description: True when every round of the company has a known amount, so disclosed_raised_eur can be shown as the total raised; null for a company with no round.
+      - name: exit_type
+        description: Type of the latest exit; null when the company has none.
+
+  - name: fct_rounds
+    description: >
+      One row per funding round, widened with the attributes of the funded
+      company (name, sectors, geography, founding year, exit) so the cockpit's
+      timeline can filter without a join. Company attributes come from the same
+      model as dim_companies.
+    columns:
+      - name: round_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_companies')
+                field: company_id
+      - name: investors_count
+        description: Distinct investors in the round after merging spelling variants.
+
+  - name: dim_investors
+    description: >
+      One row per investor after merging spelling variants, with how many rounds
+      and companies it took part in. No amount invested: the source does not
+      give each investor's share of a round.
+    columns:
+      - name: investor_key
+        data_tests:
+          - unique
+          - not_null
+      - name: rounds_by_stage
+        description: Map of stage to the number of rounds the investor took part in at that stage.
+
+  - name: bridge_round_investors
+    description: One row per round and investor, read by the cockpit's investor filter.
+    columns:
+      - name: round_investor_id
+        data_tests:
+          - unique
+          - not_null
+      - name: round_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_rounds')
+                field: round_id
+      - name: investor_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_investors')
+                field: investor_key
+
+  - name: bridge_company_sectors
+    description: One row per company and sector; a company with several sectors appears under each.
+    columns:
+      - name: company_sector_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_companies')
+                field: company_id
+
+unit_tests:
+  - name: test_dim_companies_funding_summary
+    description: >
+      The latest round gives the last stage; an undisclosed amount is left out
+      of the total and marks it incomplete; a company with only disclosed
+      amounts has a complete total; a company with no round counts zero rounds
+      and has no stage.
+    model: dim_companies
+    given:
+      - input: ref('int_companies_joined')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
+          - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
+      - input: ref('stg_funding__rounds')
+        rows:
+          - {round_id: "10000000-0000-0000-0000-000000000001", company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2020-03-01, stage: Seed, amount_eur: 1000000}
+          - {round_id: "10000000-0000-0000-0000-000000000002", company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2022-06-01, stage: Series A, amount_eur: null}
+          - {round_id: "10000000-0000-0000-0000-000000000003", company_id: "00000000-0000-0000-0000-00000000000b", round_date: 2021-01-01, stage: Seed, amount_eur: 500000}
+      - input: ref('stg_funding__exits')
+        rows: []
+    expect:
+      rows:
+        - {company_id: "00000000-0000-0000-0000-00000000000a", rounds_count: 2, last_round_stage: Series A, disclosed_raised_eur: 1000000, is_raised_total_complete: false}
+        - {company_id: "00000000-0000-0000-0000-00000000000b", rounds_count: 1, last_round_stage: Seed, disclosed_raised_eur: 500000, is_raised_total_complete: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000c", rounds_count: 0, last_round_stage: null, disclosed_raised_eur: null, is_raised_total_complete: null}
