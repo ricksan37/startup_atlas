@@ -12,3 +12,5 @@ models:
   startup_atlas_fr:
     staging:
       +materialized: view
+    intermediate:
+      +materialized: view

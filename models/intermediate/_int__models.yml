@@ -1,0 +1,38 @@
+models:
+  - name: int_companies_joined
+    description: >
+      One row per company found in the funding rounds, the exits, or both.
+      Companies known only through an exit have no city, founding year or
+      sectors, because the exits endpoint does not provide them.
+    columns:
+      - name: company_id
+        data_tests:
+          - unique
+          - not_null
+      - name: has_rounds
+        description: True when at least one funding round is recorded; false for exit-only companies.
+      - name: has_exit
+        description: True when the company has at least one exit (acquisition, IPO, merger and others).
+
+unit_tests:
+  - name: test_int_companies_joined_one_row_per_company_rounds_win
+    description: >
+      A company with two rounds gives one row; a company in both sources keeps
+      the city from its rounds and has both flags; an exit-only company has no
+      city and has_rounds false.
+    model: int_companies_joined
+    given:
+      - input: ref('stg_funding__rounds')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris}
+          - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon}
+      - input: ref('stg_funding__exits')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
+          - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
+    expect:
+      rows:
+        - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris, has_rounds: true, has_exit: false}
+        - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon, has_rounds: true, has_exit: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma, company_city: null, has_rounds: false, has_exit: true}

@@ -1,0 +1,64 @@
+{# One row per company, whether it is known through its funding rounds, its
+   exit, or both. Round attributes win when both exist: exits carry no city,
+   founding year or sectors. #}
+
+with rounds as (
+
+    select * from {{ ref('stg_funding__rounds') }}
+
+),
+
+exits as (
+
+    select * from {{ ref('stg_funding__exits') }}
+
+),
+
+{# any_value is safe here: the source repeats the same company attributes on
+   every round of a company. #}
+companies_from_rounds as (
+
+    select
+        company_id,
+        any_value(company_name) as company_name,
+        any_value(company_country) as company_country,
+        any_value(company_city) as company_city,
+        any_value(company_founded_year) as company_founded_year,
+        any_value(company_sectors) as company_sectors,
+        any_value(company_url) as company_url
+    from rounds
+    group by 1
+
+),
+
+companies_from_exits as (
+
+    select
+        company_id,
+        any_value(company_name) as company_name,
+        any_value(company_country) as company_country,
+        any_value(company_url) as company_url
+    from exits
+    group by 1
+
+),
+
+joined as (
+
+    select
+        coalesce(r.company_id, e.company_id) as company_id,
+        coalesce(r.company_name, e.company_name) as company_name,
+        coalesce(r.company_country, e.company_country) as company_country,
+        r.company_city,
+        r.company_founded_year,
+        r.company_sectors,
+        coalesce(r.company_url, e.company_url) as company_url,
+        r.company_id is not null as has_rounds,
+        e.company_id is not null as has_exit
+    from companies_from_rounds as r
+    full outer join companies_from_exits as e
+        on r.company_id = e.company_id
+
+)
+
+select * from joined
