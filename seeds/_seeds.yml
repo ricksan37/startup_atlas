@@ -1,0 +1,34 @@
+seeds:
+  - name: investor_aliases
+    description: >
+      Manual merges of investor keys, decided by hand on 2026-11-08 from the
+      candidates whose names differ only by a suffix (Capital, Partners,
+      Ventures...), plus cross-group merges such as a corporate into its
+      venture arm. One row per variant key; the canonical key itself is not listed.
+    config:
+      column_types:
+        alias_key: varchar
+        canonical_key: varchar
+    columns:
+      - name: alias_key
+        data_tests:
+          - unique
+          - not_null
+      - name: canonical_key
+        data_tests:
+          - not_null
+
+  - name: investor_display_names
+    description: >
+      Display names imposed for some canonical investors (current brand, or the
+      fund rather than its parent). Investors not listed show their most
+      frequent spelling.
+    config:
+      column_types:
+        investor_key: varchar
+        display_name: varchar
+    columns:
+      - name: investor_key
+        data_tests:
+          - unique
+          - not_null
