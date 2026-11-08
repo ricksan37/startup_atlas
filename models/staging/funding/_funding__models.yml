@@ -1,0 +1,52 @@
+models:
+  - name: stg_funding__rounds
+    description: >
+      French funding rounds from the latest dump, renamed and cleaned for hygiene
+      only: undisclosed amounts (stored as 0 by the API) and empty strings become null.
+    columns:
+      - name: round_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        data_tests:
+          - not_null
+      - name: stage
+        description: Stage as given by the API; 'Other' means the series is unknown.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Other', 'Seed', 'Series A', 'Early VC', 'Series B', 'Series C',
+                         'Growth/Late', 'Pre-Seed', 'Series D+', 'Debt', 'Grant',
+                         'Crowdfunding', 'ICO']
+      - name: amount_eur
+        description: Amount converted to EUR at the ECB rate of the round date; null when undisclosed.
+      - name: company_city
+        description: City as typed by the source, trimmed; empty strings become null. Spelling is normalised later, in the intermediate layer.
+      - name: company_founded_year
+        description: Founding year when the source knows it; mostly null, to be filled from SIRENE in lot 5.
+      - name: company_sectors
+        description: List of sectors from the API's closed list; a company can carry several.
+      - name: source_tier
+        description: Quality tier the API gives the news source of the round.
+      - name: confidence
+        description: API confidence in the round record (high, low or none). Kept so the cockpit can hide low-confidence rounds.
+      - name: dump_date
+        description: Collection date of the dump the row comes from, read from its folder name.
+
+  - name: stg_funding__exits
+    description: >
+      Exits of French companies from the latest dump. Some companies appear only
+      here, with no funding round.
+    columns:
+      - name: exit_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        data_tests:
+          - not_null
+      - name: exit_type
+        description: Exit type as given by the API, with 'mergers' folded into 'merger' (same meaning, two spellings).
+      - name: exit_value_eur
+        description: Exit value in EUR; mostly undisclosed.

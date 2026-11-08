@@ -12,5 +12,8 @@ collect:
 debug:
 	$(DBT) debug
 
+# Build one part of the project with `make build SELECT=staging`; without
+# SELECT the whole project is built. A selector that matches nothing fails.
 build:
-	$(DBT) build
+	$(DBT) build $(if $(SELECT),--select $(SELECT)) \
+		--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'

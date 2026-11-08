@@ -1,0 +1,13 @@
+sources:
+  - name: funding
+    description: >
+      Raw dumps of the Tech.eu Funding Explorer API (CC BY 4.0), one folder per
+      collection date under data/raw/, written by extract/fetch_funding.py.
+    config:
+      meta:
+        external_location: "read_json_auto('data/raw/*/{name}.jsonl', filename = true)"
+    tables:
+      - name: rounds
+        description: French funding rounds, one JSON record per round, untransformed.
+      - name: exits
+        description: Exits (acquisitions, IPOs, mergers) of French companies, untransformed.

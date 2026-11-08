@@ -8,3 +8,7 @@ test-paths: ["tests"]
 
 # Layer materializations are added with the first model of each layer:
 # dbt 2 rejects configuration paths that match no model.
+models:
+  startup_atlas_fr:
+    staging:
+      +materialized: view
