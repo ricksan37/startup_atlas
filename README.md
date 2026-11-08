@@ -31,6 +31,12 @@ make debug
 make build
 ```
 
+Export the marts as JSON for the cockpit page (written to `export/`, not tracked):
+
+```sh
+make export
+```
+
 Read the data profile, which documents coverage, quality and the rules handed to dbt:
 
 ```sh
