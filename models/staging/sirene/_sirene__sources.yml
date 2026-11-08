@@ -1,0 +1,12 @@
+sources:
+  - name: sirene
+    description: >
+      Search results of the API Recherche d'entreprises (SIRENE data) for every
+      non-foreign company of the atlas, written by extract/fetch_sirene.py: up to
+      five candidates per company, without company officers.
+    config:
+      meta:
+        external_location: "read_json_auto('data/raw/*/{name}.jsonl', filename = true)"
+    tables:
+      - name: sirene_search
+        description: One JSON record per company searched, with its candidates as a list.

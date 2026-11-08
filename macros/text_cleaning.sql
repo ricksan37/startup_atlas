@@ -28,3 +28,14 @@
         ' cedex.*$', ''),
         '(^| )st( |$)', '\1saint\2', 'g'))
 {%- endmacro %}
+
+{# Key used to compare a brand name from the funding source with the names
+   SIRENE holds for a company: lower case, no accents or punctuation, and
+   without legal forms or generic words that brands drop ("SAS", "Group"). #}
+{% macro company_name_key(column) -%}
+    regexp_replace(regexp_replace(regexp_replace(
+        lower(strip_accents({{ column }})),
+        '[^a-z0-9]+', ' ', 'g'),
+        '\b(sas|sasu|sa|sarl|eurl|sca|scs|se|inc|ltd|gmbh|france|groupe|group)\b', '', 'g'),
+        '\s+', '', 'g')
+{%- endmacro %}

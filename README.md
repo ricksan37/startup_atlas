@@ -6,7 +6,7 @@ The goal is a visual cockpit of the ecosystem: filter companies by sector, regio
 
 ## Data source
 
-Funding rounds and exits come from the [Tech.eu Funding Explorer](https://funding.tech.eu) public API, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every figure shown by this project cites the source. Cities are geocoded with the French communes of the [API Découpage administratif](https://geo.api.gouv.fr) (Licence Ouverte Etalab 2.0). Raw data is not stored in this repository.
+Funding rounds and exits come from the [Tech.eu Funding Explorer](https://funding.tech.eu) public API, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every figure shown by this project cites the source. Cities are geocoded with the French communes of the [API Découpage administratif](https://geo.api.gouv.fr) (Licence Ouverte Etalab 2.0). Legal units (SIREN, creation date, headcount band, head office) come from SIRENE through the [API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr); company officers are never collected. Raw data is not stored in this repository.
 
 ## Stack
 

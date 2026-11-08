@@ -73,6 +73,41 @@ models:
                 to: ref('stg_geo__communes')
                 field: commune_code
 
+  - name: int_companies_sirene_matched
+    description: >
+      One row per company searched in SIRENE (every company not placed abroad),
+      with the legal unit it is matched to, or why it is not. Matching is on the
+      name key (legal forms removed) against legal name, acronym, trade name and
+      shop signs; several exact units are separated by a tie-break or left
+      ambiguous. Ambiguous, partial and implausible matches go to manual review.
+    columns:
+      - name: company_id
+        data_tests:
+          - unique
+          - not_null
+      - name: sirene_match_method
+        description: >
+          exact_department or exact_national (one legal unit matches, found with
+          or without the department filter), exact_tie_break_* (several matched,
+          one scored strictly higher on active, same commune, created before the
+          first round), ambiguous, partial (name contained in the other) or no_match.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['exact_department', 'exact_national', 'exact_tie_break_department',
+                         'exact_tie_break_national', 'ambiguous', 'partial', 'no_match']
+      - name: siren
+        description: SIREN of the matched legal unit; null unless the match is exact.
+      - name: headcount_band_code
+        description: INSEE headcount band code of the legal unit ('NN' when not filled).
+      - name: head_office_address
+        description: Head office address from SIRENE; null when the establishment opted out of publication.
+      - name: is_created_after_first_round
+        description: True when the legal unit was created after the company's first funding round, which usually means a homonym.
+      - name: needs_review
+        description: True for ambiguous and partial matches and for exact matches created after the first round; these go to manual review.
+
 unit_tests:
   - name: test_int_companies_joined_one_row_per_company_rounds_win
     description: >
@@ -166,3 +201,44 @@ unit_tests:
         - {city_key: gironde, match_method: department_only, commune_code: null, department_code: "33", region_code: "75"}
         - {city_key: london, match_method: foreign, commune_code: null, department_code: null}
         - {city_key: franceau, match_method: unmatched, commune_code: null, department_code: null}
+
+  - name: test_int_companies_sirene_matched_rules
+    description: >
+      One exact legal unit is taken; two exact units are separated by the
+      tie-break (active, same commune, created before the first round) or left
+      ambiguous when they score the same; a name only contained in the legal
+      name is partial; no candidate gives no_match; a unit created after the
+      first round goes to review.
+    model: int_companies_sirene_matched
+    given:
+      - input: ref('int_companies_joined')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, commune_code: "75056", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta SAS, commune_code: "69123", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma, commune_code: "33063", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-00000000000d", company_name: Deltatech, commune_code: "75056", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-00000000000e", company_name: Epsilon, commune_code: "75056", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-00000000000f", company_name: Zeta, commune_code: "75056", city_is_foreign: false}
+          - {company_id: "00000000-0000-0000-0000-000000000010", company_name: Abroad, commune_code: null, city_is_foreign: true}
+      - input: ref('stg_funding__rounds')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2020-01-01}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", round_date: 2020-01-01}
+          - {company_id: "00000000-0000-0000-0000-00000000000f", round_date: 2020-01-01}
+      - input: ref('stg_sirene__candidates')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a", search_scope: department, siren: "111111111", legal_name: ALPHA, is_active: true, created_on: 2018-01-01, head_office_commune_code: "75102"}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", search_scope: department, siren: "222222222", legal_name: BETA, is_active: true, created_on: 2018-01-01, head_office_commune_code: "69383"}
+          - {company_id: "00000000-0000-0000-0000-00000000000b", search_scope: department, siren: "222222223", legal_name: BETA, is_active: false, created_on: 2018-01-01, head_office_commune_code: "69383"}
+          - {company_id: "00000000-0000-0000-0000-00000000000c", search_scope: department, siren: "333333331", legal_name: GAMMA, is_active: true, created_on: 2018-01-01, head_office_commune_code: "33063"}
+          - {company_id: "00000000-0000-0000-0000-00000000000c", search_scope: department, siren: "333333332", legal_name: GAMMA, is_active: true, created_on: 2018-01-01, head_office_commune_code: "33063"}
+          - {company_id: "00000000-0000-0000-0000-00000000000d", search_scope: department, siren: "444444444", legal_name: DELTATECH FOUNDATION, is_active: true, created_on: 2018-01-01, head_office_commune_code: "75110"}
+          - {company_id: "00000000-0000-0000-0000-00000000000f", search_scope: national, siren: "666666666", legal_name: ZETA, is_active: true, created_on: 2024-01-01, head_office_commune_code: "13201"}
+    expect:
+      rows:
+        - {company_id: "00000000-0000-0000-0000-00000000000a", sirene_match_method: exact_department, siren: "111111111", needs_review: false}
+        - {company_id: "00000000-0000-0000-0000-00000000000b", sirene_match_method: exact_tie_break_department, siren: "222222222", needs_review: false}
+        - {company_id: "00000000-0000-0000-0000-00000000000c", sirene_match_method: ambiguous, siren: null, needs_review: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000d", sirene_match_method: partial, siren: null, needs_review: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000e", sirene_match_method: no_match, siren: null, needs_review: false}
+        - {company_id: "00000000-0000-0000-0000-00000000000f", sirene_match_method: exact_national, siren: "666666666", needs_review: true}

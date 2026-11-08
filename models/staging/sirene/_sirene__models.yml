@@ -1,0 +1,24 @@
+models:
+  - name: stg_sirene__candidates
+    description: >
+      SIRENE candidates returned for each company name, one row per company and
+      candidate, in the API's ranking order. Matching a candidate to the company
+      happens in int_companies_sirene_matched.
+    columns:
+      - name: company_id
+        data_tests:
+          - not_null
+      - name: siren
+        description: 9-digit SIREN of the candidate legal unit.
+        data_tests:
+          - not_null
+      - name: search_scope
+        description: department when the search was limited to the company's department, national when that search found nothing.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['department', 'national']
+      - name: headcount_band_code
+        description: INSEE headcount band code ('NN' when not filled), valid for headcount_band_year.
+      - name: head_office_commune_code
+        description: INSEE code of the head office commune; Paris, Lyon and Marseille use their arrondissement codes (75101 to 75120...).
