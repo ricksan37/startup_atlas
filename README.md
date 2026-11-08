@@ -16,4 +16,18 @@ Funding rounds and exits come from the [Tech.eu Funding Explorer](https://fundin
 
 ## How to run
 
-Commands will be documented as each step lands.
+Collect the raw data (Python 3, no dependency):
+
+```sh
+python3 extract/fetch_funding.py
+```
+
+This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps). An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
+
+Explore a dump in the browser with `duckdb -ui`, for example:
+
+```sql
+SELECT date, company.name, company.city, stage, amountEur
+FROM read_json_auto('data/raw/<date>/rounds.jsonl')
+ORDER BY date DESC;
+```
