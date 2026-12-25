@@ -4,7 +4,8 @@ seeds:
       Manual merges of investor keys, decided by hand on 2026-11-08 from the
       candidates whose names differ only by a suffix (Capital, Partners,
       Ventures...), plus cross-group merges such as a corporate into its
-      venture arm. One row per variant key; the canonical key itself is not listed.
+      venture arm. A second pass on 2026-12-25 added spelling variants, and
+      renamed firms or in-house funds checked online. One row per variant key; the canonical key itself is not listed.
     config:
       column_types:
         alias_key: varchar
@@ -15,6 +16,23 @@ seeds:
           - unique
           - not_null
       - name: canonical_key
+        data_tests:
+          - not_null
+
+  - name: investor_splits
+    description: >
+      Names that join several investors in the source ("Omnes Capital et Axeleo
+      Capital"), validated by hand on 2026-12-25. One row per joined name and
+      investor. The investor key is canonical: it is never an alias.
+    config:
+      column_types:
+        joined_key: varchar
+        investor_key: varchar
+    columns:
+      - name: joined_key
+        data_tests:
+          - not_null
+      - name: investor_key
         data_tests:
           - not_null
 

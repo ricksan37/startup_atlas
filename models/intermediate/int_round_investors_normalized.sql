@@ -1,7 +1,9 @@
 {# One row per round and investor, after merging spelling variants: first an
    automatic key (case, accents, spaces and punctuation removed), then the
-   manual merges of the investor_aliases seed. An investor cited twice in the
-   same round under two spellings counts once. #}
+   manual merges of the investor_aliases seed. A name that joins several
+   investors ("Omnes Capital et Axeleo Capital") gives one row for each, listed
+   in the investor_splits seed. An investor cited twice in the same round under
+   two spellings counts once. #}
 
 with rounds as (
 
@@ -12,6 +14,12 @@ with rounds as (
 aliases as (
 
     select * from {{ ref('investor_aliases') }}
+
+),
+
+splits as (
+
+    select * from {{ ref('investor_splits') }}
 
 ),
 
@@ -45,8 +53,12 @@ aliased as (
     select
         keyed.round_id,
         keyed.investor_name_raw,
-        coalesce(aliases.canonical_key, keyed.raw_key) as investor_key
+        coalesce(splits.investor_key, aliases.canonical_key, keyed.raw_key) as investor_key,
+        splits.investor_key is not null as is_split
     from keyed
+    -- One row per investor of a joined name: this join is meant to multiply rows.
+    left join splits
+        on keyed.raw_key = splits.joined_key
     left join aliases
         on keyed.raw_key = aliases.alias_key
     -- A name made only of punctuation leaves an empty key: it names nobody.
@@ -61,6 +73,8 @@ spelling_counts as (
         investor_name_raw,
         count(*) as mentions
     from aliased
+    -- A joined name must never become the display name of one of its investors.
+    where not is_split
     group by 1, 2
 
 ),
@@ -92,7 +106,9 @@ final as (
         deduplicated.investor_key,
         coalesce(display_names.display_name, most_frequent_spelling.frequent_name) as investor_name
     from deduplicated
-    inner join most_frequent_spelling
+    -- An investor cited only in a joined name has no spelling of its own: its
+    -- name comes from the display names seed, and a test fails when it is missing.
+    left join most_frequent_spelling
         on deduplicated.investor_key = most_frequent_spelling.investor_key
     left join display_names
         on deduplicated.investor_key = display_names.investor_key

@@ -19,7 +19,8 @@ models:
   - name: int_round_investors_normalized
     description: >
       One row per funding round and investor. Spelling variants are merged by an
-      automatic key, then by the manual merges of the investor_aliases seed, so
+      automatic key, then by the manual merges of the investor_aliases seed, and
+      names that join several investors are split by the investor_splits seed, so
       the investor filter of the cockpit counts each investor once per round.
     columns:
       - name: round_investor_id
@@ -140,7 +141,7 @@ unit_tests:
       Two spellings of one investor in a round give one row; a manual alias
       merges a variant into its canonical investor; the most frequent spelling
       names an investor; an imposed display name wins; a punctuation-only name
-      is dropped.
+      is dropped; a joined name gives one row per investor and names none of them.
     model: int_round_investors_normalized
     given:
       - input: ref('stg_funding__rounds')
@@ -149,9 +150,15 @@ unit_tests:
           select '00000000-0000-0000-0000-000000000001'::uuid as round_id, ['BPI France', 'Bpifrance', 'Alven'] as investors
           union all
           select '00000000-0000-0000-0000-000000000002'::uuid, ['Bpifrance', 'Alven Capital', '-']
+          union all
+          select '00000000-0000-0000-0000-000000000003'::uuid, ['Bpifrance et Alven']
       - input: ref('investor_aliases')
         rows:
           - {alias_key: alvencapital, canonical_key: alven}
+      - input: ref('investor_splits')
+        rows:
+          - {joined_key: bpifranceetalven, investor_key: bpifrance}
+          - {joined_key: bpifranceetalven, investor_key: alven}
       - input: ref('investor_display_names')
         rows:
           - {investor_key: alven, display_name: Alven Capital}
@@ -161,6 +168,8 @@ unit_tests:
         - {round_investor_id: "00000000-0000-0000-0000-000000000001|alven", investor_key: alven, investor_name: Alven Capital}
         - {round_investor_id: "00000000-0000-0000-0000-000000000002|bpifrance", investor_key: bpifrance, investor_name: Bpifrance}
         - {round_investor_id: "00000000-0000-0000-0000-000000000002|alven", investor_key: alven, investor_name: Alven Capital}
+        - {round_investor_id: "00000000-0000-0000-0000-000000000003|bpifrance", investor_key: bpifrance, investor_name: Bpifrance}
+        - {round_investor_id: "00000000-0000-0000-0000-000000000003|alven", investor_key: alven, investor_name: Alven Capital}
 
   - name: test_int_cities_geocoded_resolution_order
     description: >
