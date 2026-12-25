@@ -1,10 +1,15 @@
 {# Repair text the API stores as UTF-8 bytes read back as Mac Roman ("√©" for
-   "é"). The double-encoded "√É¬©" must be replaced before the single forms,
-   or it would leave a stray "Ã". Only the sequences found in the dumps are
-   listed; a new one shows up as a "√" left in the text. #}
+   "é"), and the odd HTML entity. The double-encoded "√É¬©" must be replaced
+   before the single forms, or it would leave a stray "Ã". Only the sequences
+   found in the dumps are listed: assert_names_have_no_broken_encoding fails on
+   a new one. "Ã'" is an "ô" whose second byte became a plain apostrophe. #}
 {% macro repair_mojibake(column) -%}
-    replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(
+    replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(
         {{ column }},
+        '&#039;', ''''),
+        '‚Äô', '’'),
+        '‚Äì', '–'),
+        'Ã''', 'ô'),
         '√É¬©', 'é'),
         '√©', 'é'),
         '√®', 'è'),

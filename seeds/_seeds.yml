@@ -1,8 +1,8 @@
 seeds:
   - name: investor_aliases
     description: >
-      Manual merges of investor keys, decided by hand on 2026-11-08 from the
-      candidates whose names differ only by a suffix (Capital, Partners,
+      Manual merges of investor keys, reviewed by hand on 2026-11-08, from
+      the candidates whose names differ only by a suffix (Capital, Partners,
       Ventures...), plus cross-group merges such as a corporate into its
       venture arm. A second pass on 2026-12-25 added spelling variants, and
       renamed firms or in-house funds checked online. One row per variant key; the canonical key itself is not listed.
@@ -22,7 +22,7 @@ seeds:
   - name: investor_splits
     description: >
       Names that join several investors in the source ("Omnes Capital et Axeleo
-      Capital"), validated by hand on 2026-12-25. One row per joined name and
+      Capital"), reviewed by hand on 2026-12-25. One row per joined name and
       investor. The investor key is canonical: it is never an alias.
     config:
       column_types:
@@ -54,7 +54,7 @@ seeds:
   - name: city_corrections
     description: >
       Manual geocoding of city names the automatic match gets wrong or misses,
-      validated by hand on 2026-11-08: short names, typos, merged communes,
+      reviewed by hand on 2026-11-08: short names, typos, merged communes,
       homonym traps (Saint-Denis is the one in Seine-Saint-Denis, not La
       Réunion), department or region names typed as a city, and foreign cities.
       Exactly one of commune_code, department_code, region_code or

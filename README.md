@@ -18,7 +18,14 @@ Funding rounds and exits come from the [Tech.eu Funding Explorer](https://fundin
 
 ## How to run
 
-Collect the raw data (Python 3, no dependency):
+You need Python 3.10 or later and `make`. Install dbt, DuckDB and Jupyter in a virtual environment first:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Collect the raw data:
 
 ```sh
 make collect
@@ -26,11 +33,11 @@ make collect
 
 This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps), plus `communes.json`, `commune_points.json` and `department_contours.geojson` with their manifests. An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
-Build the dbt models (dbt 2 with its built-in DuckDB adapter; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`):
+Build the dbt models. The first build leaves out the SIRENE models, whose data is not collected yet; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`:
 
 ```sh
 make debug
-make build
+make build EXCLUDE="source:sirene+"
 ```
 
 Export the marts as JSON (written to `export/`, not tracked), then build the map (written to `site/index.html`, not tracked):
@@ -40,15 +47,20 @@ make export
 make map
 ```
 
+Optionally, match the companies to SIRENE legal units. The search reads the companies of the first build and takes about 25 minutes; the map does not use its result yet:
+
+```sh
+make sirene
+make build
+```
+
 Read the data profile, which documents coverage, quality and the rules handed to dbt:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
 .venv/bin/jupyter lab notebooks/01_data_profile.ipynb
 ```
 
-Explore a dump in the browser with `duckdb -ui`, for example:
+Explore a dump in the browser with the [DuckDB command line](https://duckdb.org), `duckdb -ui`, for example:
 
 ```sql
 SELECT date, company.name, company.city, stage, amountEur

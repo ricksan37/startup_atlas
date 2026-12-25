@@ -3,6 +3,7 @@
 Writes one raw, untransformed dump per day under data/raw/<date>/ so that
 dbt owns every filter and every cleaning rule. Data is CC BY 4.0: any figure
 derived from it must cite "Tech.eu Funding Explorer".
+Run with `make collect`, or python3 extract/fetch_funding.py.
 """
 
 import json
@@ -24,7 +25,7 @@ MAX_CALLS = 300
 USER_AGENT = "startup_atlas_fr/0.1"
 
 ROOT = Path(__file__).resolve().parent.parent
-# Optional local list, not tracked.
+# Names expected in the dump, to check that it is complete. Local, not tracked.
 WITNESSES_FILE = ROOT / "config" / "witnesses.txt"
 
 
@@ -80,8 +81,9 @@ def write_jsonl(path: Path, records: list) -> None:
 
 def main() -> int:
     out_dir = ROOT / "data" / "raw" / date.today().isoformat()
-    if out_dir.exists():
-        print(f"{out_dir} already exists: a dump is never overwritten.")
+    # The folder alone proves nothing: the other scripts write to it too.
+    if (out_dir / "rounds.jsonl").exists():
+        print(f"{out_dir} already holds a funding dump: a dump is never overwritten.")
         return 1
 
     started_at = datetime.now(timezone.utc).isoformat()
@@ -90,7 +92,7 @@ def main() -> int:
     exits = fetch_all("exits", {"country": "France"}, calls)
     finished_at = datetime.now(timezone.utc).isoformat()
 
-    out_dir.mkdir(parents=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(out_dir / "rounds.jsonl", rounds)
     write_jsonl(out_dir / "exits.jsonl", exits)
 
