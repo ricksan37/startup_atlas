@@ -2,7 +2,9 @@
 
 An atlas of French start-ups and scale-ups, built from public funding rounds.
 
-The goal is a visual cockpit of the ecosystem: filter companies by sector, region, founding year, stage, amount raised or investor, and open a company to see its funding history. Later layers will add headcount, open positions and tech stack.
+The map shows one dot per company, grouped by city. Search a company by name, or filter by sector, region, amount raised or investors, then open a city to list its companies, each linked to its Tech.eu page.
+
+Two filters were left out on purpose: founding year is known for only 49% of the companies on the map, and 46% have "Other" as their latest funding stage.
 
 ## Data source
 
@@ -12,7 +14,7 @@ Funding rounds and exits come from the [Tech.eu Funding Explorer](https://fundin
 
 - Python (standard library) for collection: timestamped raw dumps.
 - dbt with DuckDB for staging and marts; all filtering happens in the model, none at collection time.
-- A static web page for the cockpit.
+- A static web page for the map: one HTML file, no library.
 
 ## How to run
 
@@ -22,7 +24,7 @@ Collect the raw data (Python 3, no dependency):
 make collect
 ```
 
-This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps), plus `communes.json` and `commune_points.json` with their manifests. An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
+This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps), plus `communes.json`, `commune_points.json` and `department_contours.geojson` with their manifests. An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
 Build the dbt models (dbt 2 with its built-in DuckDB adapter; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`):
 
@@ -31,10 +33,11 @@ make debug
 make build
 ```
 
-Export the marts as JSON for the cockpit page (written to `export/`, not tracked):
+Export the marts as JSON (written to `export/`, not tracked), then build the map (written to `site/index.html`, not tracked):
 
 ```sh
 make export
+make map
 ```
 
 Read the data profile, which documents coverage, quality and the rules handed to dbt:

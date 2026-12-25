@@ -16,6 +16,7 @@ config/witnesses.txt
 # Third-party data and derived exports
 data/
 export/
+site/
 *.duckdb
 *.duckdb.wal
 

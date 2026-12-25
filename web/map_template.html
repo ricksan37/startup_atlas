@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startup Atlas : les entreprises françaises financées, ville par ville</title>
+<meta name="description" content="Carte des entreprises françaises dont Tech.eu recense au moins un tour de financement : un point par entreprise, filtres par secteur, région, montant et investisseur.">
+<script>
+// Applied before the first paint, so a saved dark theme never flashes white
+try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
+</script>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(data:font/woff2;base64,__F400__) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(data:font/woff2;base64,__F600__) format("woff2")}
+/* Same neutrals as the portfolio, yellow in place of blue. Yellow is unreadable on white: the land stays dark in both themes */
+:root{color-scheme:light;--bg:#FDFDFE;--rule:#DDE1E8;--ink:#0B0C0F;--soft:#555C69;--hover:#F0F2F5;--field:#838B9A;--accent:#FFD23F;--focus:#0B0C0F;--land:#15171C;--edge:#3A3F4A;--dim:#565D6B;--over:#F2F3F5;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230B0C0F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B0C0F;--rule:#2A2E37;--ink:#F2F3F5;--soft:#9BA1AC;--hover:#1A1D23;--field:#6C7484;--focus:#FFD23F;--land:#1D2027;--dim:#4C525F;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F2F3F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:3px}
+nav{max-width:1360px;margin:0 auto;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
+main{max-width:1360px;margin:0 auto;padding:24px 32px 40px;display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-areas:"intro map" "panel map" "foot foot";grid-template-rows:auto 1fr;column-gap:36px}
+.intro{grid-area:intro}.map{grid-area:map;margin:0;align-self:start}.panel{grid-area:panel;margin-top:24px;min-width:0}footer{grid-area:foot}
+h1,h2,.lab,.big{font-weight:600}
+h1{font-size:42px;line-height:1.05;letter-spacing:-.045em;margin:0 0 16px;text-wrap:balance}
+.intro p{margin:0;color:var(--soft)}
+.sectors{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.sectors button{background:none;border:1px solid var(--rule);border-radius:99px;padding:5px 12px;font-size:14px;transition:border-color .2s}
+.sectors button:hover{border-color:var(--ink)}
+.sectors button[aria-pressed=true]{background:var(--accent);border-color:var(--ink);color:#0B0C0F;font-weight:600}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+.dep{fill:var(--land);stroke:var(--edge);stroke-width:1.1;stroke-linejoin:round}
+/* Dots pushed past the coast keep a dark ground under them */
+.shore{stroke:var(--land);stroke-width:11;stroke-linecap:round;fill:none}
+.d{fill:var(--accent)}.dim .d{fill:var(--dim)}.dim .d.on{fill:var(--accent)}
+.lab,.big,.sub{fill:var(--ink);stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;paint-order:stroke;pointer-events:none}
+.lab{font-size:15px;letter-spacing:-.01em}.big{font-size:34px;letter-spacing:-.04em}.sub{font-size:14px;fill:var(--soft)}
+.on-land text{fill:var(--over);stroke:var(--land)}
+.selects{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.selects label{font-size:13px;color:var(--soft);min-width:0}
+select{display:block;width:100%;margin-top:4px;padding:8px 38px 8px 16px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg) var(--arrow) no-repeat right 14px center;border:1px solid var(--field);border-radius:99px;appearance:none;text-overflow:ellipsis;cursor:pointer}
+.inv{position:relative;margin-top:12px}.inv label{font-size:13px;color:var(--soft)}
+.inv input{display:block;width:100%;margin-top:4px;padding:8px 16px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:99px}
+.inv input::placeholder{color:var(--soft);opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips:not(:empty){margin:4px 0 6px}
+.chips button{background:var(--accent);color:#0B0C0F;border:1px solid var(--ink);border-radius:14px;padding:4px 12px;font-size:14px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.sug{position:absolute;z-index:4;left:0;right:0;top:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--bg);border:1px solid var(--ink);border-radius:14px;max-height:330px;overflow:auto}
+.sug li{display:flex;justify-content:space-between;gap:12px;border:0;padding:7px 10px;font-size:15px;cursor:pointer}.sug li span:first-child{overflow-wrap:anywhere;min-width:0}
+.sug li[aria-selected=true]{background:var(--hover)}.sug .none{color:var(--soft);cursor:default}
+.facts li{padding:9px 4px}.facts small{display:block;color:var(--soft);font-size:13px}.facts a{font-weight:600}
+.found{fill:none;stroke:var(--accent);stroke-width:2}
+.links{display:flex;gap:20px;flex-wrap:wrap}.empty{padding:14px 4px;color:var(--soft)}
+#theme{background:none;border:1px solid var(--rule);border-radius:99px;padding:8px 16px;font-size:15px;font-weight:400;transition:border-color .2s}#theme:hover{border-color:var(--ink)}
+#reset{background:none;border:0;padding:0;text-decoration:underline var(--accent) 2px;text-underline-offset:4px;font-size:14px;margin-top:14px;min-height:28px;color:var(--soft)}
+h2{font-size:20px;line-height:1.2;letter-spacing:-.03em;margin:0}
+.head{padding-bottom:10px;border-bottom:1px solid var(--ink)}.head p{margin:3px 0 0;color:var(--soft);font-size:14px}
+#back{background:none;border:0;padding:4px 0 8px;text-decoration:underline var(--accent) 2px;text-underline-offset:4px;font-size:14px}
+ol{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}
+li{border-bottom:1px solid var(--rule)}
+.row{display:flex;justify-content:space-between;gap:14px;width:100%;padding:8px 4px;text-align:left;background:none;border:0;text-decoration:none;font-size:15px}
+.row:hover{background:var(--hover)}.row b{font-weight:600;overflow-wrap:anywhere}.row small{display:block;color:var(--soft);font-size:13px}
+.city,.cols{display:grid;grid-template-columns:minmax(0,1fr) 62px 66px;gap:8px}.city .num{text-align:right}.part{color:var(--soft)}
+.cols{padding:10px 4px 0 4px;font-size:13px;color:var(--soft)}.cols span+span{text-align:right}
+ol,.head{scrollbar-gutter:stable}.head{overflow:hidden}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:4px;padding:7px 11px;font-size:14px;line-height:1.35;display:none;z-index:5;max-width:250px}
+footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+footer p{margin:0 0 6px;max-width:110ch}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "map" "panel" "foot";grid-template-rows:none;padding:12px 20px 32px}nav{padding:12px 20px}.map{margin-top:20px}}
+@media (max-width:640px){h1{font-size:36px}.lab,.big,.sub{stroke-width:8px}.lab{font-size:31px}.big{font-size:52px}.sub{font-size:31px;transform:translate(0,-18px)}.big{transform:translate(0,-30px)}.found{r:16px;stroke-width:5}.map{padding-top:16px}.minor{display:none}}
+@media (forced-colors:active){select{appearance:auto;background-image:none}.sectors [aria-pressed=true],.sug [aria-selected=true]{outline:2px solid Highlight;outline-offset:-3px}
+.dep{fill:Canvas;stroke:GrayText}.d{fill:LinkText}.lab,.big,.sub,.on-land text{fill:CanvasText;stroke:Canvas}}
+</style>
+</head>
+<body>
+<nav aria-label="Page"><span>Startup Atlas</span><button id="theme" type="button"></button></nav>
+<main>
+<div class="intro">
+<h1>Près de deux points sur trois sont à Paris</h1>
+<p>Un point, une entreprise française dont Tech.eu recense au moins un tour de financement. Dans chaque ville, les plus gros montants sont au centre.</p>
+<div class="inv">
+<label for="name">Entreprise</label>
+<input id="name" type="text" role="combobox" aria-expanded="false" aria-controls="names" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Nom d’une entreprise">
+<ul id="names" class="sug" role="listbox" aria-label="Entreprises" tabindex="-1" hidden></ul>
+</div>
+<div class="sectors" id="sectors" role="group" aria-label="Secteur"></div>
+<div class="selects">
+<label>Région<select id="region"></select></label>
+<label>Montant levé<select id="amount"><option value="0">Tous</option><option value="1">1 M€ et plus</option><option value="10">10 M€ et plus</option><option value="50">50 M€ et plus</option><option value="100">100 M€ et plus</option></select></label>
+</div>
+<div class="inv">
+<label for="who">Investisseurs</label>
+<div class="chips" id="chips"></div>
+<input id="who" type="text" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" placeholder="Nom d’un investisseur">
+<ul id="sug" class="sug" role="listbox" aria-label="Investisseurs" tabindex="-1" hidden></ul>
+</div>
+<div class="links"><button id="reset" type="button" hidden>Effacer les filtres</button></div>
+</div>
+<figure class="map" id="map"></figure>
+<section class="panel" aria-label="Villes et entreprises"><div class="head" id="head" aria-live="polite"></div><ol id="list"></ol></section>
+<footer>
+<p>Source : <a href="https://funding.tech.eu">Tech.eu Funding Explorer</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), données du __DATE__, regroupées par commune. Contours : IGN Admin Express 2018, par <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence Ouverte). Communes : API Découpage administratif (Licence Ouverte 2.0).</p>
+<p>Lecture : les points d’une ville sont regroupés autour d’elle, leur place exacte n’est pas une adresse. Les villes que ces groupes recouvriraient sont décalées, surtout autour de Paris. Le montant levé est le total recensé par Tech.eu ; ce filtre écarte les entreprises sans montant publié. Celui des investisseurs écarte les __UNKNOWN__ % d’entreprises dont aucun investisseur n’est connu.</p>
+<p>La carte montre __PLACED__ entreprises. __UNPLACED__ autres n’y figurent pas, presque toutes parce que la source ne donne pas leur ville.</p>
+</footer>
+</main>
+<div id="tip"></div>
+<script>
+const D=__DATA__;
+const $=id=>document.getElementById(id),nf=new Intl.NumberFormat("fr-FR"),fmt=n=>nf.format(n).replace(/\u202f/g,"\u00a0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const plural=n=>fmt(n)+(n>1?" entreprises":" entreprise");
+const GOLDEN=Math.PI*(3-Math.sqrt(5));
+// Sunflower layout: every company gets the same area, so a group grows with its count
+const dots=[];
+D.places.forEach((p,i)=>p.f.forEach((f,k)=>{const r=p.n>1?D.c*Math.sqrt(k+.5):0,a=k*GOLDEN;dots.push({i,k,x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)})}));
+// Names are drawn twice, because some cross the coast: dark on the page, then light where the land is
+const names=D.labels.map(l=>`<text class="lab${l.m?" minor":""}" x="${l.x}" y="${l.y}" text-anchor="${l.a}" data-c="${esc(l.t)}"></text>`).join("")+D.extra;
+$("map").innerHTML=`<svg viewBox="0 0 ${D.w} ${D.h}" role="img" aria-label="Carte de France, un point par entreprise financée"><clipPath id="land"><path d="${D.paths.join("")}"/></clipPath><path class="shore" d="${dots.map(d=>`M${d.x.toFixed(1)} ${d.y.toFixed(1)}h0`).join("")}"/>${names}${D.paths.map(d=>`<path class="dep" d="${d}"/>`).join("")}<g id="dots">${dots.map(d=>`<circle class="d" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${D.r}"/>`).join("")}</g><circle class="found" id="found" r="7" visibility="hidden"/><g class="on-land" clip-path="url(#land)">${names}</g></svg>`;
+const svg=$("map").firstChild,marks=[...$("dots").children];
+let sector="",region="",amount=0,picked=[],place=-1,one=-1;
+// "At least" amounts stay true for companies whose total is only partly published
+const has=(f,p)=>(!sector||f[2].includes(sector))&&(!region||p.g===region)&&(f[3]||0)>=amount*1e6
+  // Several investors: a company matches when at least one of them backed it
+  &&(!picked.length||picked.some(i=>f[6].includes(i)));
+const kept=p=>p.f.filter(f=>has(f,p)),filtered=()=>!!(sector||region||amount||picked.length);
+const backed=()=>picked.length>1?`au moins un des ${picked.length} investisseurs`:picked.length?D.investors[picked[0]][0]:"";
+const detail=()=>[region,amount?amount+" M€ et plus":"",backed()].filter(Boolean).join(", ");
+function paint(){
+  $("dots").classList.toggle("dim",one>=0||filtered()||place>=0);
+  const count=c=>kept(D.places.find(p=>p.c===c)).length;
+  document.querySelectorAll(".lab").forEach(l=>l.textContent=l.dataset.c+" "+count(l.dataset.c));
+  document.querySelectorAll(".sub").forEach(l=>l.textContent=plural(count("Paris")));
+  dots.forEach((d,j)=>marks[j].classList.toggle("on",one>=0?j===one:(place<0||d.i===place)&&has(D.places[d.i].f[d.k],D.places[d.i])));
+}
+function panel(){
+  $("list").classList.toggle("facts",one>=0);
+  if(one>=0)return fact();
+  if(place>=0)return company();
+  const rows=D.places.map((p,i)=>[p.c,kept(p).length,i]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]);
+  const total=rows.reduce((s,r)=>s+r[1],0);
+  $("head").innerHTML=`<h2>${sector||"Tous les secteurs"}</h2><p>${plural(total)} sur la carte${detail()?" : "+detail():""}</p><div class="cols"><span>Ville</span><span>Nombre</span><span>Part</span></div>`;
+  $("list").innerHTML=!total?`<li class="empty">Aucune entreprise ne correspond à ces filtres.</li>`:rows.map(r=>`<li><button class="row city" type="button" data-i="${r[2]}"><b>${esc(r[0])}</b><span class="num">${fmt(r[1])}</span><span class="num part">${share(r[1]/total)}</span></button></li>`).join("");
+  $("list").scrollTop=0;
+}
+const share=x=>x<.001?"< 0,1\u00a0%":(100*x).toFixed(1).replace(".",",")+"\u00a0%";
+const short=(v,d,u)=>fmt(Math.round(v/d*10)/10)+" "+u;
+const money=f=>f[3]?(f[4]?"":"au moins ")+(f[3]>=1e9?short(f[3],1e9,"Md€"):f[3]>=1e6?short(f[3],1e6,"M€"):short(f[3],1e3,"k€")):"montant non publié";
+function company(){
+  const p=D.places[place],l=kept(p);
+  $("head").innerHTML=`<button id="back" type="button">Toutes les villes</button><h2>${esc(p.c)}</h2><p>${plural(l.length)}${sector||amount||picked.length?" ("+[sector,amount?amount+" M€ et plus":"",backed()].filter(Boolean).join(", ")+")":""}, par montant recensé</p>`;
+  $("list").innerHTML=l.map(f=>`<li><a class="row" href="https://funding.tech.eu/companies/${esc(f[1])}" target="_blank" rel="noopener"><span><b>${esc(f[0])}</b><small>${esc([...f[2],"dernier tour en "+f[5]].join(", "))}</small></span><span class="num">${money(f)}</span></a></li>`).join("");
+  $("list").scrollTop=0;$("back").onclick=()=>{const from=place;go(-1);const row=$("list").querySelector(`[data-i="${from}"]`);if(row)row.focus()};
+}
+// One company found by name: the filters wait, they come back with the list
+function fact(){
+  const d=dots[one],p=D.places[d.i],f=p.f[d.k];
+  $("head").innerHTML=`<button id="back" type="button">Revenir à la carte</button><h2>${esc(f[0])}</h2><p>${esc([p.c,...f[2]].join(", "))}</p>`;
+  $("list").innerHTML=[["Montant recensé",money(f)],["Dernier tour",f[5]],["Investisseurs",f[6].length?f[6].map(i=>esc(D.investors[i][0])).join(", "):"non connus"]]
+    .map(r=>`<li><small>${r[0]}</small>${r[1]}</li>`).join("")+`<li><a href="https://funding.tech.eu/companies/${esc(f[1])}" target="_blank" rel="noopener">Voir sa fiche sur Tech.eu</a></li>`;
+  $("list").scrollTop=0;$("back").onclick=()=>{go(-1);$("name").focus()};
+}
+function go(i,j=-1){place=i;one=j;paint();panel();const m=$("found");m.setAttribute("visibility",j<0?"hidden":"visible");if(j>=0){m.setAttribute("cx",dots[j].x);m.setAttribute("cy",dots[j].y)}}
+$("list").onclick=e=>{const b=e.target.closest("button[data-i]");if(b){go(+b.dataset.i);$("back").focus()}};
+$("sectors").innerHTML=["",...D.sectors].map(s=>`<button type="button" data-s="${s}" aria-pressed="${!s}">${s||"Tous"}</button>`).join("");
+$("sectors").onclick=e=>{const b=e.target.closest("button");if(!b)return;sector=b.dataset.s;filter()};
+$("region").innerHTML=`<option value="">Toutes</option>`+D.regions.map(r=>`<option>${esc(r)}</option>`).join("");
+$("region").onchange=e=>{region=e.target.value;filter()};
+$("amount").onchange=e=>{amount=+e.target.value;filter()};
+$("reset").onclick=()=>{sector=region="";amount=0;picked=[];$("region").value="";$("amount").value="0";filter();$("sectors").firstChild.focus()};
+function filter(){[...$("sectors").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===sector));$("reset").hidden=!filtered();
+  $("chips").innerHTML=picked.map(i=>`<button type="button" data-i="${i}" aria-label="Retirer ${esc(D.investors[i][0])}">${esc(D.investors[i][0])} ×</button>`).join("");go(-1)}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){picked=picked.filter(i=>i!==+b.dataset.i);filter();$("who").focus()}};
+// Search field with suggestions: accents and case are ignored, a name that starts with the text comes first
+const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function combo(input,box,items,none,skip,pick){
+  const keys=items.map(v=>plain(v[0]));let found=[],at=0;
+  const hide=()=>{box.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant")};
+  const show=()=>{
+    box.innerHTML=found.length?found.map((i,j)=>`<li role="option" id="${box.id}${j}" data-i="${i}" aria-selected="${j===at}"><span>${esc(items[i][0])}</span><span class="num part">${esc(items[i][1])}</span></li>`).join(""):`<li class="none">${none}</li>`;
+    box.hidden=false;input.setAttribute("aria-expanded","true");if(!found.length)return;
+    input.setAttribute("aria-activedescendant",box.id+at);const s=box.children[at];
+    if(s.offsetTop<box.scrollTop||s.offsetTop+s.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=s.offsetTop;
+  };
+  const suggest=()=>{
+    const q=plain(input.value.trim()),rank=k=>k===q?0:k.startsWith(q)?1:k.includes(" "+q)?2:k.includes(q)?3:9;
+    found=keys.map((k,i)=>[rank(k),i]).filter(r=>r[0]<9&&!skip(r[1])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(r=>r[1]);at=0;show();
+  };
+  const choose=i=>{input.value="";hide();pick(i)};
+  input.oninput=input.onfocus=input.onclick=suggest;input.onblur=hide;
+  input.onkeydown=e=>{const open=!box.hidden;
+    if(e.key==="Escape")hide();
+    else if(e.key==="Enter"&&open&&found.length){e.preventDefault();choose(found[at])}
+    else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&found.length){e.preventDefault();if(open)at=(at+(e.key==="ArrowDown"?1:-1)+found.length)%found.length;show()}};
+  box.onmousedown=e=>{e.preventDefault();const l=e.target.closest("li[data-i]");if(l)choose(+l.dataset.i)};
+}
+combo($("who"),$("sug"),D.investors.map(v=>[v[0],fmt(v[1])]),"Aucun investisseur à ce nom",i=>picked.includes(i),i=>{picked.push(i);filter()});
+// Companies in alphabetical order; the city tells two of the same name apart
+const byName=dots.map((d,j)=>[D.places[d.i].f[d.k][0],D.places[d.i].c,j]).sort((a,b)=>a[0].localeCompare(b[0],"fr"));
+combo($("name"),$("names"),byName,"Aucune entreprise à ce nom sur la carte",()=>false,i=>go(-1,byName[i][2]));
+// Nearest visible point under the pointer, within a few screen pixels
+function near(e){const m=svg.getScreenCTM(),x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d;let best=(e.pointerType==="touch"?18:9)/m.a,hit=null;
+  for(const d of dots){const q=Math.hypot(x-d.x,y-d.y);if(q<best&&has(D.places[d.i].f[d.k],D.places[d.i])){best=q;hit=d}}return hit}
+svg.addEventListener("click",e=>{const d=near(e);go(d?d.i:-1)});
+svg.addEventListener("pointermove",e=>{const d=e.pointerType==="touch"?null:near(e),t=$("tip");svg.style.cursor=d?"pointer":"";if(!d){t.style.display="none";return}
+  const p=D.places[d.i],f=p.f[d.k];t.innerHTML=`<b>${esc(f[0])}</b><br>${esc(p.c)}, ${money(f)}`;t.style.display="block";
+  t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.max(8,e.clientY-t.offsetHeight-12)+"px"});
+svg.addEventListener("pointerleave",()=>$("tip").style.display="none");
+const root=document.documentElement;
+const theme=()=>$("theme").textContent=root.dataset.theme==="dark"?"Thème clair":"Thème sombre";
+$("theme").onclick=()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
+  // Storage can be blocked: the theme then lasts until the page closes
+  try{localStorage.setItem("theme",root.dataset.theme)}catch{}theme()};
+theme();go(-1);
+</script>
+</body>
+</html>

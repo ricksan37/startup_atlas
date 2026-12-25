@@ -4,12 +4,13 @@ DBT := .venv/bin/dbt --profiles-dir .
 # dbt 2 runs unit tests locally on DuckDB only behind this experimental flag.
 export DBT_ENGINE_EXPERIMENTAL_LOCAL_UNIT_TESTS := true
 
-.PHONY: collect debug build export sirene
+.PHONY: collect debug build export map sirene
 
 collect:
 	python3 extract/fetch_funding.py
 	python3 extract/fetch_communes.py
 	python3 extract/fetch_commune_points.py
+	python3 extract/fetch_department_contours.py
 
 debug:
 	$(DBT) debug
@@ -23,6 +24,10 @@ build:
 # JSON files for the cockpit page, read from the marts built by `make build`.
 export:
 	.venv/bin/python scripts/export_cockpit.py
+
+# The map page, one file in site/, from the files of `make export`.
+map:
+	python3 scripts/build_map.py
 
 # Search every company in SIRENE (about 25 minutes, resumes if stopped).
 sirene:
