@@ -80,7 +80,9 @@ def main() -> int:
         "sources": [
             {"name": "Tech.eu Funding Explorer", "url": "https://funding.tech.eu", "license": "CC BY 4.0"},
             {"name": "API Découpage administratif", "url": "https://geo.api.gouv.fr",
-             "license": "Licence Ouverte Etalab 2.0"},
+             "license": "Licence Ouverte 2.0"},
+            {"name": "IGN Admin Express COG 2018, through france-geojson",
+             "url": "https://github.com/gregoiredavid/france-geojson", "license": "Licence Ouverte"},
         ],
     }
     (OUT_DIR / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -15,6 +15,12 @@ communes as (
 
 ),
 
+commune_points as (
+
+    select * from {{ ref('stg_geo__commune_points') }}
+
+),
+
 corrections as (
 
     select * from {{ ref('city_corrections') }}
@@ -91,13 +97,15 @@ final as (
         coalesce(communes.department_name, departments.department_name) as department_name,
         coalesce(communes.region_code, departments.region_code, regions.region_code) as region_code,
         coalesce(communes.region_name, departments.region_name, regions.region_name) as region_name,
-        communes.latitude,
-        communes.longitude
+        commune_points.latitude,
+        commune_points.longitude
     from resolved
     -- Foreign and region-only corrections carry no commune, so this join leaves them null.
     left join communes
         on resolved.match_method in ('correction', 'exact', 'most_populous_homonym')
         and resolved.commune_code = communes.commune_code
+    left join commune_points
+        on communes.commune_code = commune_points.commune_code
     left join departments
         on resolved.corrected_department_code = departments.department_code
     left join regions

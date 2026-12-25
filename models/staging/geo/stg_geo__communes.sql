@@ -27,9 +27,6 @@ renamed as (
         codeRegion as region_code,
         region.nom as region_name,
         population,
-        -- GeoJSON stores a point as [longitude, latitude].
-        centre.coordinates[1] as longitude,
-        centre.coordinates[2] as latitude,
         dump_date
 
     from latest_dump

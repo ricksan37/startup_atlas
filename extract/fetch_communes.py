@@ -1,7 +1,9 @@
 """Collect every French commune from the geo.api.gouv.fr API (Etalab open licence).
 
 Writes one raw dump per day under data/raw/<date>/communes.json so that dbt
-can geocode the cities named in funding rounds. One call returns the whole list.
+can match the cities named in funding rounds. One call returns the whole list.
+Points are left out on purpose: they derive from ODbL contours (see
+fetch_commune_points.py).
 """
 
 import json
@@ -12,8 +14,8 @@ from pathlib import Path
 
 URL = (
     "https://geo.api.gouv.fr/communes"
-    "?fields=nom,code,centre,codeDepartement,departement,codeRegion,region,population"
-    "&format=json&geometry=centre"
+    "?fields=nom,code,codeDepartement,departement,codeRegion,region,population"
+    "&format=json"
 )
 USER_AGENT = "startup_atlas_fr/0.1"
 ROOT = Path(__file__).resolve().parent.parent

@@ -15,3 +15,21 @@ models:
           - not_null
       - name: population
         description: Municipal population; breaks ties between communes of the same name.
+
+  - name: stg_geo__commune_points
+    description: >
+      One point per French commune, from the latest dump, used to place companies
+      on the map. The contours date from 2018: a commune created since then, or
+      in an overseas collectivity, has no point.
+    columns:
+      - name: commune_code
+        description: INSEE code of the commune, as of 2018.
+        data_tests:
+          - unique
+          - not_null
+      - name: longitude
+        data_tests:
+          - not_null
+      - name: latitude
+        data_tests:
+          - not_null

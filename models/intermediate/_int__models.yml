@@ -167,7 +167,8 @@ unit_tests:
       A correction beats a more populous homonym (Saint-Denis); an uncorrected
       homonym takes the most populous commune (Montreuil); "St" reads as
       "Saint"; a department-only correction gets its region; a foreign city
-      has no commune; an unknown city stays unmatched.
+      has no commune; an unknown city stays unmatched; a
+      commune without a 2018 contour keeps its match and has no point.
     model: int_cities_geocoded
     given:
       - input: ref('stg_funding__rounds')
@@ -188,6 +189,9 @@ unit_tests:
           - {commune_code: "85148", commune_name: Montreuil, city_key: montreuil, department_code: "85", department_name: Vendée, region_code: "52", region_name: Pays de la Loire, population: 818}
           - {commune_code: "35288", commune_name: Saint-Malo, city_key: saint malo, department_code: "35", department_name: Ille-et-Vilaine, region_code: "53", region_name: Bretagne, population: 47439}
           - {commune_code: "33063", commune_name: Bordeaux, city_key: bordeaux, department_code: "33", department_name: Gironde, region_code: "75", region_name: Nouvelle-Aquitaine, population: 261804}
+      - input: ref('stg_geo__commune_points')
+        rows:
+          - {commune_code: "35288", longitude: -1.9763, latitude: 48.6428}
       - input: ref('city_corrections')
         rows:
           - {city_key: saint denis, commune_code: "93066", department_code: null, region_code: null, is_foreign: false}
@@ -195,12 +199,12 @@ unit_tests:
           - {city_key: london, commune_code: null, department_code: null, region_code: null, is_foreign: true}
     expect:
       rows:
-        - {city_key: saint denis, match_method: correction, commune_code: "93066", department_code: "93"}
-        - {city_key: montreuil, match_method: most_populous_homonym, commune_code: "93048", department_code: "93"}
-        - {city_key: saint malo, match_method: exact, commune_code: "35288", department_code: "35"}
-        - {city_key: gironde, match_method: department_only, commune_code: null, department_code: "33", region_code: "75"}
-        - {city_key: london, match_method: foreign, commune_code: null, department_code: null}
-        - {city_key: franceau, match_method: unmatched, commune_code: null, department_code: null}
+        - {city_key: saint denis, match_method: correction, commune_code: "93066", department_code: "93", latitude: null}
+        - {city_key: montreuil, match_method: most_populous_homonym, commune_code: "93048", department_code: "93", latitude: null}
+        - {city_key: saint malo, match_method: exact, commune_code: "35288", department_code: "35", latitude: 48.6428}
+        - {city_key: gironde, match_method: department_only, commune_code: null, department_code: "33", region_code: "75", latitude: null}
+        - {city_key: london, match_method: foreign, commune_code: null, department_code: null, latitude: null}
+        - {city_key: franceau, match_method: unmatched, commune_code: null, department_code: null, latitude: null}
 
   - name: test_int_companies_sirene_matched_rules
     description: >

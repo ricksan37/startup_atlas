@@ -1,12 +1,18 @@
 sources:
   - name: geo
     description: >
-      French communes from the API Découpage administratif (geo.api.gouv.fr,
-      Licence Ouverte Etalab 2.0), one dump per collection date under data/raw/,
-      written by extract/fetch_communes.py.
+      French communes, one dump per collection date under data/raw/, both under
+      the Licence Ouverte: names and codes from the API Découpage administratif
+      (extract/fetch_communes.py), points computed from IGN contours
+      (extract/fetch_commune_points.py).
     config:
       meta:
         external_location: "read_json_auto('data/raw/*/{name}.json', filename = true)"
     tables:
       - name: communes
-        description: One JSON record per commune with its centre point, department, region and population.
+        description: One JSON record per commune with its department, region and population.
+      - name: commune_points
+        description: >
+          One JSON record per commune with the centroid of its largest part, from
+          IGN Admin Express 2018. Kept apart from communes because the points of
+          the API derive from ODbL contours.

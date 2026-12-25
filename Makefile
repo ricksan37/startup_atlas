@@ -9,6 +9,7 @@ export DBT_ENGINE_EXPERIMENTAL_LOCAL_UNIT_TESTS := true
 collect:
 	python3 extract/fetch_funding.py
 	python3 extract/fetch_communes.py
+	python3 extract/fetch_commune_points.py
 
 debug:
 	$(DBT) debug
