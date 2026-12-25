@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Startup Atlas : les entreprises françaises financées, ville par ville</title>
-<meta name="description" content="Carte des entreprises françaises dont Tech.eu recense au moins un tour de financement : un point par entreprise, filtres par secteur, région, montant et investisseur.">
+<meta name="description" content="Carte des entreprises françaises dont Tech.eu recense au moins un tour de financement : un point par entreprise, filtres par secteur, région, montant et investisseur, montants levés par année.">
 <script>
 // Applied before the first paint, so a saved dark theme never flashes white
 try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
@@ -13,15 +13,15 @@ try { if (localStorage.getItem("theme") === "dark") document.documentElement.dat
 @font-face{font-family:Inter;font-weight:400;src:url(data:font/woff2;base64,__F400__) format("woff2")}
 @font-face{font-family:Inter;font-weight:600;src:url(data:font/woff2;base64,__F600__) format("woff2")}
 /* Same neutrals as the portfolio, yellow in place of blue. Yellow is unreadable on white: the land stays dark in both themes */
-:root{color-scheme:light;--bg:#FDFDFE;--rule:#DDE1E8;--ink:#0B0C0F;--soft:#555C69;--hover:#F0F2F5;--field:#838B9A;--accent:#FFD23F;--focus:#0B0C0F;--land:#15171C;--edge:#3A3F4A;--dim:#565D6B;--over:#F2F3F5;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230B0C0F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0B0C0F;--rule:#2A2E37;--ink:#F2F3F5;--soft:#9BA1AC;--hover:#1A1D23;--field:#6C7484;--focus:#FFD23F;--land:#1D2027;--dim:#4C525F;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F2F3F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
+:root{color-scheme:light;--bg:#FDFDFE;--rule:#DDE1E8;--ink:#0B0C0F;--soft:#555C69;--hover:#F0F2F5;--field:#838B9A;--accent:#FFD23F;--focus:#0B0C0F;--line:#0B0C0F;--land:#15171C;--edge:#3A3F4A;--dim:#565D6B;--over:#F2F3F5;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230B0C0F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B0C0F;--rule:#2A2E37;--ink:#F2F3F5;--soft:#9BA1AC;--hover:#1A1D23;--field:#6C7484;--focus:#FFD23F;--line:#FFD23F;--land:#1D2027;--dim:#4C525F;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F2F3F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:3px}
 nav{max-width:1360px;margin:0 auto;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
-main{max-width:1360px;margin:0 auto;padding:24px 32px 40px;display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-areas:"intro map" "panel map" "foot foot";grid-template-rows:auto 1fr;column-gap:36px}
-.intro{grid-area:intro}.map{grid-area:map;margin:0;align-self:start}.panel{grid-area:panel;margin-top:24px;min-width:0}footer{grid-area:foot}
+main{max-width:1360px;margin:0 auto;padding:24px 32px 40px;display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-areas:"intro map" "panel map" "panel time" "foot foot";grid-template-rows:auto auto 1fr;column-gap:36px}
+.intro{grid-area:intro}.map{grid-area:map;margin:0;align-self:start}.panel{grid-area:panel;margin-top:24px;min-width:0}footer{grid-area:foot}.time{grid-area:time;margin-top:28px;min-width:0}
 h1,h2,.lab,.big{font-weight:600}
 h1{font-size:42px;line-height:1.05;letter-spacing:-.045em;margin:0 0 16px;text-wrap:balance}
 .intro p{margin:0;color:var(--soft)}
@@ -66,9 +66,29 @@ ol,.head{scrollbar-gutter:stable}.head{overflow:hidden}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:4px;padding:7px 11px;font-size:14px;line-height:1.35;display:none;z-index:5;max-width:250px}
 footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
 footer p{margin:0 0 6px;max-width:110ch}
-@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "map" "panel" "foot";grid-template-rows:none;padding:12px 20px 32px}nav{padding:12px 20px}.map{margin-top:20px}}
+.time h2{font-size:28px;letter-spacing:-.04em}.time .say{margin:6px 0 0;color:var(--soft);min-height:48px;max-width:110ch}
+.say button,.say a{background:none;border:0;padding:4px 0;margin-right:16px;color:var(--ink);text-decoration:underline var(--accent) 2px;text-underline-offset:4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 0;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px}
+/* Yellow alone is too light on white: an outline carries the shape. Debt is a pattern, so it never relies on color */
+.eq,.debt{border:1px solid var(--line);border-radius:3px 3px 0 0;transition:height .25s,width .25s}.eq{background:var(--accent)}
+.debt{border-color:var(--soft);background:repeating-linear-gradient(135deg,var(--soft) 0 2px,var(--bg) 2px 6px)}
+.plot{position:relative;margin-top:18px;padding-left:64px}
+.ticks{position:absolute;left:0;right:0;top:0;height:240px}.ticks span{position:absolute;left:0;right:0;border-top:1px solid var(--rule);font-size:13px;line-height:1;color:var(--soft)}.ticks b{position:absolute;top:-7px;left:0;padding-right:8px;background:var(--bg);font-weight:400}
+.years{position:relative;display:flex}
+.years button{flex:1;min-width:0;background:none;border:0;border-radius:3px;padding:0 0 6px;font-size:14px}
+.years button:hover{background:linear-gradient(var(--hover),var(--hover)) 0 0/100% 240px no-repeat}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:240px;width:62%;max-width:46px;margin:0 auto}
+.bar span{flex:none;height:calc(var(--v)*1%)}.bar span[hidden]{display:none}.yr{display:block;padding-top:8px}.val{display:none}
+.picked button:not([aria-pressed=true]) .bar{opacity:.35}.years [aria-pressed=true] .yr{font-weight:600;text-decoration:underline var(--accent) 3px;text-underline-offset:4px}
+.time .note{margin:14px 0 0;font-size:14px;color:var(--soft);max-width:110ch}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "map" "panel" "time" "foot";grid-template-rows:none;padding:12px 20px 32px}nav{padding:12px 20px}.map{margin-top:20px}}
 @media (max-width:640px){h1{font-size:36px}.lab,.big,.sub{stroke-width:8px}.lab{font-size:31px}.big{font-size:52px}.sub{font-size:31px;transform:translate(0,-18px)}.big{transform:translate(0,-30px)}.found{r:16px;stroke-width:5}.map{padding-top:16px}.minor{display:none}}
-@media (forced-colors:active){select{appearance:auto;background-image:none}.sectors [aria-pressed=true],.sug [aria-selected=true]{outline:2px solid Highlight;outline-offset:-3px}
+@media (max-width:640px){.time h2{font-size:24px}.plot{padding:0}.ticks{display:none}.years{display:block}
+.years button{display:grid;grid-template-columns:44px minmax(0,1fr) 74px;align-items:center;width:100%;min-height:30px;padding:0;text-align:left}.years button:hover{background:var(--hover)}
+.bar{flex-direction:row-reverse;justify-content:flex-end;width:100%;max-width:none;height:18px;margin:0;order:1}.val{order:2}.bar span{height:100%;width:calc(var(--v)*1%)}.eq,.debt{border-radius:0 3px 3px 0}
+.yr{padding:0}.val{display:block;text-align:right}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (forced-colors:active){.eq,.debt,.key i{forced-color-adjust:none}select{appearance:auto;background-image:none}.sectors [aria-pressed=true],.sug [aria-selected=true]{outline:2px solid Highlight;outline-offset:-3px}
 .dep{fill:Canvas;stroke:GrayText}.d{fill:LinkText}.lab,.big,.sub,.on-land text{fill:CanvasText;stroke:Canvas}}
 </style>
 </head>
@@ -98,6 +118,13 @@ footer p{margin:0 0 6px;max-width:110ch}
 </div>
 <figure class="map" id="map"></figure>
 <section class="panel" aria-label="Villes et entreprises"><div class="head" id="head" aria-live="polite"></div><ol id="list"></ol></section>
+<section class="time" aria-labelledby="peak">
+<h2 id="peak"></h2>
+<div class="say" id="say" aria-live="polite"></div>
+<p class="key"><span><i class="eq"></i>Hors dette</span><span><i class="debt"></i>Dette</span></p>
+<div class="plot"><div class="ticks" id="ticks" aria-hidden="true"></div><div class="years" id="years" role="group" aria-label="Montants levés par année"></div></div>
+<p class="note">Montants des tours recensés par Tech.eu pour les entreprises de la carte, pas de tout le marché. L’année __LAST__ est incomplète (données du __DATE__). Un tour sans montant publié ne compte pas, et une partie de la dette peut rester comptée hors dette, quand la source ne donne pas le type du tour. Avec un investisseur choisi, le montant est celui du tour entier, pas sa part. __EARLY__ tours d’avant __FIRST__ ne sont pas dessinés.</p>
+</section>
 <footer>
 <p>Source : <a href="https://funding.tech.eu">Tech.eu Funding Explorer</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), données du __DATE__, regroupées par commune. Contours : IGN Admin Express 2018, par <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence Ouverte). Communes : API Découpage administratif (Licence Ouverte 2.0).</p>
 <p>Lecture : les points d’une ville sont regroupés autour d’elle, leur place exacte n’est pas une adresse. Les villes que ces groupes recouvriraient sont décalées, surtout autour de Paris. Le montant levé est le total recensé par Tech.eu ; ce filtre écarte les entreprises sans montant publié. Celui des investisseurs écarte les __UNKNOWN__ % d’entreprises dont aucun investisseur n’est connu.</p>
@@ -118,14 +145,16 @@ D.places.forEach((p,i)=>p.f.forEach((f,k)=>{const r=p.n>1?D.c*Math.sqrt(k+.5):0,
 const names=D.labels.map(l=>`<text class="lab${l.m?" minor":""}" x="${l.x}" y="${l.y}" text-anchor="${l.a}" data-c="${esc(l.t)}"></text>`).join("")+D.extra;
 $("map").innerHTML=`<svg viewBox="0 0 ${D.w} ${D.h}" role="img" aria-label="Carte de France, un point par entreprise financée"><clipPath id="land"><path d="${D.paths.join("")}"/></clipPath><path class="shore" d="${dots.map(d=>`M${d.x.toFixed(1)} ${d.y.toFixed(1)}h0`).join("")}"/>${names}${D.paths.map(d=>`<path class="dep" d="${d}"/>`).join("")}<g id="dots">${dots.map(d=>`<circle class="d" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${D.r}"/>`).join("")}</g><circle class="found" id="found" r="7" visibility="hidden"/><g class="on-land" clip-path="url(#land)">${names}</g></svg>`;
 const svg=$("map").firstChild,marks=[...$("dots").children];
-let sector="",region="",amount=0,picked=[],place=-1,one=-1;
+let sector="",region="",amount=0,year=0,picked=[],place=-1,one=-1;
 // "At least" amounts stay true for companies whose total is only partly published
 const has=(f,p)=>(!sector||f[2].includes(sector))&&(!region||p.g===region)&&(f[3]||0)>=amount*1e6
-  // Several investors: a company matches when at least one of them backed it
-  &&(!picked.length||picked.some(i=>f[6].includes(i)));
-const kept=p=>p.f.filter(f=>has(f,p)),filtered=()=>!!(sector||region||amount||picked.length);
+  &&(!year&&!picked.length||f[7].some(r=>(!year||r[0]===year)&&joined(r)));
+// Several investors: a round matches when at least one of them took part in it
+const joined=r=>!picked.length||picked.some(i=>r[3].includes(i));
+const kept=p=>p.f.filter(f=>has(f,p)),filtered=()=>!!(sector||region||amount||year||picked.length);
 const backed=()=>picked.length>1?`au moins un des ${picked.length} investisseurs`:picked.length?D.investors[picked[0]][0]:"";
-const detail=()=>[region,amount?amount+" M€ et plus":"",backed()].filter(Boolean).join(", ");
+const inYear=()=>year?"un tour en "+year:"";
+const detail=()=>[region,amount?amount+" M€ et plus":"",inYear(),backed()].filter(Boolean).join(", ");
 function paint(){
   $("dots").classList.toggle("dim",one>=0||filtered()||place>=0);
   const count=c=>kept(D.places.find(p=>p.c===c)).length;
@@ -144,11 +173,11 @@ function panel(){
   $("list").scrollTop=0;
 }
 const share=x=>x<.001?"< 0,1\u00a0%":(100*x).toFixed(1).replace(".",",")+"\u00a0%";
-const short=(v,d,u)=>fmt(Math.round(v/d*10)/10)+" "+u;
+const short=(v,d,u)=>fmt(Math.round(v/d*10)/10)+"\u00a0"+u;
 const money=f=>f[3]?(f[4]?"":"au moins ")+(f[3]>=1e9?short(f[3],1e9,"Md€"):f[3]>=1e6?short(f[3],1e6,"M€"):short(f[3],1e3,"k€")):"montant non publié";
 function company(){
   const p=D.places[place],l=kept(p);
-  $("head").innerHTML=`<button id="back" type="button">Toutes les villes</button><h2>${esc(p.c)}</h2><p>${plural(l.length)}${sector||amount||picked.length?" ("+esc([sector,amount?amount+" M€ et plus":"",backed()].filter(Boolean).join(", "))+")":""}, par montant recensé</p>`;
+  $("head").innerHTML=`<button id="back" type="button">Toutes les villes</button><h2>${esc(p.c)}</h2><p>${plural(l.length)}${sector||amount||year||picked.length?" ("+esc([sector,amount?amount+" M€ et plus":"",inYear(),backed()].filter(Boolean).join(", "))+")":""}, par montant recensé</p>`;
   $("list").innerHTML=l.map(f=>`<li><a class="row" href="https://funding.tech.eu/companies/${esc(f[1])}" target="_blank" rel="noopener"><span><b>${esc(f[0])}</b><small>${esc([...f[2],"dernier tour en "+f[5]].join(", "))}</small></span><span class="num">${money(f)}</span></a></li>`).join("");
   $("list").scrollTop=0;$("back").onclick=()=>{const from=place;go(-1);const row=$("list").querySelector(`[data-i="${from}"]`);if(row)row.focus()};
 }
@@ -160,17 +189,51 @@ function fact(){
     .map(r=>`<li><small>${r[0]}</small>${r[1]}</li>`).join("")+`<li><a href="https://funding.tech.eu/companies/${esc(f[1])}" target="_blank" rel="noopener">Voir sa fiche sur Tech.eu</a></li>`;
   $("list").scrollTop=0;$("back").onclick=()=>{go(-1);$("name").focus()};
 }
-function go(i,j=-1){place=i;one=j;paint();panel();const m=$("found");m.setAttribute("visibility",j<0?"hidden":"visible");if(j>=0){m.setAttribute("cx",dots[j].x);m.setAttribute("cy",dots[j].y)}}
+// Timeline: the filters choose the companies, a year only highlights its bar
+$("years").innerHTML=D.years.map(y=>`<button type="button" data-y="${y}"><span class="bar"><span class="debt"></span><span class="eq"></span></span><span class="yr">${y}</span><span class="val num"></span></button>`).join("");
+const bars=[...$("years").children],cash=v=>v?money([0,0,0,v*1e3,1]):"0\u00a0€",tours=n=>fmt(n)+(n>1?" tours":" tour");
+let sums=[];
+function timeline(){
+  const all=year;year=0; // the bars of the other years stay visible
+  sums=D.years.map(()=>({eq:0,debt:0,n:0,blank:0,top:null}));
+  D.places.forEach((p,i)=>{if(one<0&&place>=0&&place!==i)return;p.f.forEach((f,k)=>{
+    if(one>=0?dots[one].i!==i||dots[one].k!==k:!has(f,p))return;
+    f[7].forEach(r=>{const s=sums[r[0]-D.years[0]];if(!s||one<0&&!joined(r))return;
+      s.n++;if(r[1]===null){s.blank++;return}s[r[2]?"debt":"eq"]+=r[1];if(!s.top||r[1]>s.top[1])s.top=[f[0],r[1],r[2]]})})});
+  year=all;
+  const most=Math.max(...sums.map(s=>s.eq+s.debt)),unit=10**Math.floor(Math.log10(most||1)),step=[.2,.5,1,2].map(x=>x*unit).find(x=>most/x<=5)||5*unit,top=Math.ceil(most/step)*step||1;
+  $("ticks").innerHTML=most?Array.from({length:Math.round(top/step)+1},(_,i)=>`<span style="top:${100-100*i*step/top}%"><b>${i?cash(i*step):"0"}</b></span>`).join(""):"";
+  bars.forEach((b,i)=>{const s=sums[i],[d,e]=b.firstChild.children;
+    [[d,s.debt],[e,s.eq]].forEach(([x,v])=>{x.hidden=!v;x.style.setProperty("--v",100*v/top)});
+    b.lastChild.textContent=cash(s.eq);b.setAttribute("aria-pressed",year===D.years[i]);
+    b.setAttribute("aria-label",`${D.years[i]} : ${cash(s.eq)} hors dette, ${cash(s.debt)} de dette, ${tours(s.n)}`)});
+  $("years").classList.toggle("picked",!!year&&one<0);
+  const peak=sums.reduce((a,s,i)=>s.eq>sums[a].eq?i:a,0);
+  $("peak").textContent=sums[peak].eq?`Pic en ${D.years[peak]} : ${cash(sums[peak].eq)} hors dette`:"Aucun montant publié depuis "+D.years[0];
+  const who=one>=0?D.places[dots[one].i].f[dots[one].k][0]:[place>=0?D.places[place].c:"",sector,region,amount?amount+" M€ et plus":"",backed()].filter(Boolean).join(", ")||"Toutes les entreprises de la carte";
+  const s=sums[year-D.years[0]];
+  $("say").innerHTML=year&&one<0?`${esc(who)}, en ${year} : ${cash(s.eq)} hors dette, ${cash(s.debt)} de dette, ${tours(s.n)}. ${biggest(s)}<br><a href="#map">Voir ces entreprises sur la carte</a><button type="button" id="years-off">Toutes les années</button>`:one>=0?`${esc(who)}, tous ses tours depuis ${D.years[0]}.`:`${esc(who)}. Cliquez sur une année pour ne garder sur la carte que les entreprises financées cette année-là.`;
+  if($("years-off"))$("years-off").onclick=()=>{const b=bars[year-D.years[0]];setYear(0);b.focus()};
+}
+const biggest=s=>s.top?`Plus gros tour : ${esc(s.top[0])}, ${cash(s.top[1])}${s.top[2]?" (dette)":""}.`:"";
+function setYear(y){year=y;filter(one>=0?-1:place)}
+$("years").onclick=e=>{const b=e.target.closest("button");if(b)setYear(year===+b.dataset.y?0:+b.dataset.y)};
+$("years").addEventListener("pointermove",e=>{const b=e.target.closest("button"),t=$("tip");if(!b||e.pointerType==="touch"){t.style.display="none";return}
+  const s=sums[b.dataset.y-D.years[0]];
+  t.innerHTML=`<b>${b.dataset.y}</b><br>Hors dette : ${cash(s.eq)}<br>Dette : ${cash(s.debt)}<br>${tours(s.n)}${s.blank?`, dont ${fmt(s.blank)} sans montant`:""}${s.top?"<br>"+biggest(s):""}`;t.style.display="block";
+  t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.max(8,e.clientY-t.offsetHeight-12)+"px"});
+$("years").addEventListener("pointerleave",()=>$("tip").style.display="none");
+function go(i,j=-1){place=i;one=j;paint();panel();timeline();const m=$("found");m.setAttribute("visibility",j<0?"hidden":"visible");if(j>=0){m.setAttribute("cx",dots[j].x);m.setAttribute("cy",dots[j].y)}}
 $("list").onclick=e=>{const b=e.target.closest("button[data-i]");if(b){go(+b.dataset.i);$("back").focus()}};
 $("sectors").innerHTML=["",...D.sectors].map(s=>`<button type="button" data-s="${esc(s)}" aria-pressed="${!s}">${esc(s||"Tous")}</button>`).join("");
 $("sectors").onclick=e=>{const b=e.target.closest("button");if(!b)return;sector=b.dataset.s;filter()};
 $("region").innerHTML=`<option value="">Toutes</option>`+D.regions.map(r=>`<option>${esc(r)}</option>`).join("");
 $("region").onchange=e=>{region=e.target.value;filter()};
 $("amount").onchange=e=>{amount=+e.target.value;filter()};
-$("reset").onclick=()=>{sector=region="";amount=0;picked=[];$("region").value="";$("amount").value="0";filter();$("sectors").firstChild.focus()};
-function filter(){[...$("sectors").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===sector));$("reset").hidden=!filtered();
-  $("chips").innerHTML=picked.map(i=>`<button type="button" data-i="${i}" aria-label="Retirer ${esc(D.investors[i][0])}">${esc(D.investors[i][0])} ×</button>`).join("");go(-1)}
-$("chips").onclick=e=>{const b=e.target.closest("button");if(b){picked=picked.filter(i=>i!==+b.dataset.i);filter();$("who").focus()}};
+$("reset").onclick=()=>{sector=region="";amount=year=0;picked=[];$("region").value="";$("amount").value="0";filter();$("sectors").firstChild.focus()};
+function filter(to=-1){[...$("sectors").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===sector));$("reset").hidden=!filtered();
+  $("chips").innerHTML=(year?`<button type="button" data-y="1" aria-label="Retirer l’année ${year}">${year} ×</button>`:"")+picked.map(i=>`<button type="button" data-i="${i}" aria-label="Retirer ${esc(D.investors[i][0])}">${esc(D.investors[i][0])} ×</button>`).join("");go(to)}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.y)year=0;else picked=picked.filter(i=>i!==+b.dataset.i);filter();$("who").focus()}};
 // Search field with suggestions: accents and case are ignored, a name that starts with the text comes first
 const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function combo(input,box,items,none,skip,pick){

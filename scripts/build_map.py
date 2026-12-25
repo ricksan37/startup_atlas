@@ -1,4 +1,4 @@
-"""Build the map page: one dot per company, grouped by city.
+"""Build the map page: one dot per company, grouped by city, and a timeline of the rounds.
 
 Reads the JSON files of export/ and the latest department contours, and writes
 site/index.html, a single file that needs no server. A group is a disc whose
@@ -29,6 +29,8 @@ DOT_RADIUS = 1.5
 GROUP_GAP = 0.7
 # More buttons than this would push the list below the first screen.
 SECTOR_BUTTONS = 8
+# First year of the timeline: before it, the map has under 100 rounds a year.
+FIRST_YEAR = 2010
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
           "août", "septembre", "octobre", "novembre", "décembre"]
 # City labels placed by hand: side of the group, offsets, hidden on a phone.
@@ -162,20 +164,33 @@ def separate(groups: list[dict]) -> None:
     raise RuntimeError(f"groups still overlap by {worst:.2f} after {max_rounds} rounds")
 
 
-def rank_investors(on_map: set) -> tuple[list, dict]:
-    """Return [name, companies on the map], most active first, and the ranks per company."""
+def rank_investors(on_map: set) -> tuple[list, dict, dict]:
+    """Return [name, companies on the map], most active first, and the ranks per company and per round."""
     company_of = {r["round_id"]: r["company_id"] for r in read_table("rounds")}
     names = {i["investor_key"]: i["investor_name"] for i in read_table("investors")}
-    funded = defaultdict(set)
+    funded, joined = defaultdict(set), defaultdict(set)
     for link in read_table("round_investors"):
         if company_of[link["round_id"]] in on_map:
             funded[link["investor_key"]].add(company_of[link["round_id"]])
+            joined[link["investor_key"]].add(link["round_id"])
     order = sorted(funded, key=lambda key: (-len(funded[key]), names[key].lower()))
-    ranks = defaultdict(list)
+    ranks, round_ranks = defaultdict(list), defaultdict(list)
     for rank, key in enumerate(order):
         for company_id in funded[key]:
             ranks[company_id].append(rank)
-    return [[names[key], len(funded[key])] for key in order], ranks
+        for round_id in joined[key]:
+            round_ranks[round_id].append(rank)
+    return [[names[key], len(funded[key])] for key in order], ranks, round_ranks
+
+
+def rounds_by_company(round_ranks: dict) -> dict:
+    """Return the rounds of each company: year, thousands of euros, is it debt, investor ranks."""
+    rounds = defaultdict(list)
+    for r in read_table("rounds"):
+        amount = None if r["amount_eur"] is None else round(r["amount_eur"] / 1000)
+        rounds[r["company_id"]].append(
+            [int(r["round_date"][:4]), amount, int(r["stage"] == "Debt"), round_ranks[r["round_id"]]])
+    return rounds
 
 
 def label(groups: list[dict], name: str, side: str, dx: float, dy: float, minor: bool) -> dict:
@@ -210,7 +225,8 @@ def main() -> int:
         print(f"{paris['name']} holds {share:.1%} of the dots: rewrite the title in web/map_template.html.")
         return 1
 
-    investors, ranks = rank_investors({c["company_id"] for c in placed})
+    investors, ranks, round_ranks = rank_investors({c["company_id"] for c in placed})
+    rounds = rounds_by_company(round_ranks)
     sectors = Counter(sector for c in placed for sector in c["company_sectors"] or [])
     paris_x, paris_y = round(paris["x"] - paris["radius"] - 24), 86
     data = {
@@ -222,21 +238,28 @@ def main() -> int:
         "regions": sorted({g["region"] for g in groups}),
         "investors": investors,
         # Company fields, in the order the page reads them: name, Tech.eu page,
-        # sectors, amount, is the amount complete, year of last round, investors.
+        # sectors, amount, is the amount complete, year of last round, investors,
+        # rounds.
         "places": [{"c": g["name"], "g": g["region"], "n": len(g["members"]),
                     "x": round(g["x"], 1), "y": round(g["y"], 1),
                     "f": [[c["company_name"], c["company_url"].split("/companies/")[1],
                            c["company_sectors"] or [], c["disclosed_raised_eur"],
                            c["is_raised_total_complete"], c["last_round_date"][:4],
-                           ranks[c["company_id"]]] for c in g["members"]]} for g in groups],
+                           ranks[c["company_id"]], rounds[c["company_id"]]]
+                          for c in g["members"]]} for g in groups],
     }
     year, month, day = meta["funding_collected_at"][:10].split("-")
+    data["years"] = list(range(FIRST_YEAR, int(year) + 1))
+    early = sum(r[0] < FIRST_YEAR for c in placed for r in rounds[c["company_id"]])
     unknown = 1 - sum(bool(ranks[c["company_id"]]) for c in placed) / len(placed)
     page = (WEB / "map_template.html").read_text(encoding="utf-8")
     for key, value in {
         "__F400__": font("inter-400.woff2"),
         "__F600__": font("inter-600.woff2"),
         "__DATE__": f"{int(day)} {MONTHS[int(month) - 1]} {year}",
+        "__LAST__": year,
+        "__FIRST__": str(FIRST_YEAR),
+        "__EARLY__": as_text(early),
         "__UNKNOWN__": str(round(100 * unknown)),
         "__PLACED__": as_text(len(placed)),
         "__UNPLACED__": as_text(len(companies) - len(placed)),

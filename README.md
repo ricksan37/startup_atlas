@@ -4,6 +4,8 @@ An atlas of French start-ups and scale-ups, built from public funding rounds.
 
 The map shows one dot per company, grouped by city. Search a company by name, or filter by sector, region, amount raised or investors, then open a city to list its companies, each linked to its Tech.eu page.
 
+Under the map, a timeline shows the amounts raised each year since 2010. It follows the same filters, and a click on a year keeps only the companies funded that year. Debt is drawn apart, because a single loan can change the picture: 4.4 of the 10.8 billion euros of 2024 are one loan to a battery maker.
+
 Companies and rounds that the source records twice are merged, each with its proof in `seeds/`. A company that changed both its name and its website can still appear twice.
 
 The funding stage is left out of the filters on purpose: 46% of the companies have "Other" as their latest one.
