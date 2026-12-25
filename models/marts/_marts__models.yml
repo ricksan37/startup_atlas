@@ -78,8 +78,23 @@ models:
       attributes of the funded company, so rounds can be filtered by sector or
       place without a join. These attributes come from the same model as
       dim_companies, so both tables always agree.
+    semantic_model:
+      enabled: true
+    agg_time_dimension: funded_on
+    derived_semantics:
+      dimensions:
+        - name: sectors
+          type: categorical
+          expr: array_to_string(company_sectors, ', ') || ' ' || lower(array_to_string(company_sectors, ', '))
+          description: >
+            Sectors of the company in one text, as written then in lower case,
+            so 'Fintech' and 'fintech' both match. A company can have several:
+            match a part of the text (like '%Fintech%') and never group by it.
     columns:
       - name: round_id
+        entity:
+          type: primary
+          name: round
         description: Id of the round in Tech.eu.
         data_tests:
           - unique
@@ -93,8 +108,14 @@ models:
                 to: ref('dim_companies')
                 field: company_id
       - name: round_date
+        granularity: day
+        dimension:
+          type: time
+          name: funded_on
         description: Date given by the source. Often the first day of a month, above all before 2018, so read it to the month.
       - name: stage
+        dimension:
+          type: categorical
         description: Stage given by the source; 'Other' means it does not know the series.
       - name: amount_eur
         description: Amount in euros, converted at the ECB rate of the round date; null when undisclosed.
@@ -121,15 +142,79 @@ models:
       - name: department_code
         description: INSEE department code ('75', '2A', '971'); known without a commune when the source gives a department as the city.
       - name: department_name
+        dimension:
+          type: categorical
         description: Department name, for display.
       - name: region_code
         description: INSEE code of the region, in its 2016 borders; known without a department when the source gives a region as the city.
       - name: region_name
+        dimension:
+          type: categorical
         description: Region name; read by the region filter of the map.
       - name: city_is_foreign
         description: Same as in dim_companies.
       - name: company_has_exit
         description: has_exit of dim_companies. The exit can come after this round.
+
+    metrics:
+      - name: funding_rounds
+        label: Funding rounds
+        description: Funding rounds, duplicates left out, debt and grants included.
+        type: simple
+        agg: count
+        expr: round_id
+      - name: funded_companies
+        label: Funded companies
+        description: >
+          Distinct companies with at least one funding round. Over several
+          years or places, never add the figures up: a company funded in two
+          years counts in both.
+        type: simple
+        agg: count_distinct
+        expr: company_id
+      - name: amount_raised
+        label: Amount raised, debt excluded
+        description: >
+          Disclosed amounts in EUR, without the rounds whose stage is Debt: a
+          single loan can change the total of a year. Debt is read apart, with
+          debt_raised. Rounds with no disclosed amount add nothing, so this is
+          a minimum.
+        type: simple
+        agg: sum
+        expr: amount_eur
+        filter: "{{ Dimension('round__stage') }} != 'Debt'"
+      - name: debt_raised
+        label: Debt raised
+        description: >
+          Disclosed amounts in EUR of the rounds whose stage is Debt. A loan
+          filed by the source under another stage is not found here.
+        type: simple
+        agg: sum
+        expr: amount_eur
+        filter: "{{ Dimension('round__stage') }} = 'Debt'"
+      - name: median_round_amount
+        label: Median amount of a round, debt excluded
+        description: >
+          Median disclosed amount in EUR of the rounds counted by
+          amount_raised. Rounds with no disclosed amount are left out.
+        type: simple
+        agg: median
+        expr: amount_eur
+        filter: "{{ Dimension('round__stage') }} != 'Debt'"
+
+  - name: dim_day
+    description: >
+      One row per day, from the first funding round to the last. Time spine of
+      the semantic layer, which needs a calendar without gaps.
+    time_spine:
+      standard_granularity_column: day
+    columns:
+      - name: day
+        granularity: day
+        description: Calendar day.
+        data_tests:
+          - unique
+          - not_null
 
   - name: dim_investors
     description: >

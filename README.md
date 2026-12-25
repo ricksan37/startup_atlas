@@ -55,6 +55,9 @@ flowchart LR
 | `dim_investors` | investor |
 | `bridge_round_investors` | round and investor |
 | `bridge_company_sectors` | company and sector |
+| `dim_day` | day, the calendar of the semantic layer |
+
+The marts file also defines five metrics with the dbt Semantic Layer syntax: rounds, funded companies, amount raised, debt raised and median round. Debt has its own metric and is left out of the other amounts, the same choice as on the map. The metrics cover every funded company, the map only the ones it can place, so its totals are slightly lower.
 
 Every column of the marts is documented in `models/marts/_marts__models.yml`. Manual decisions (merged companies and investors, corrected cities) live in `seeds/`, never in the SQL. Unit tests cover the rules that decide something: where the rounds of a merged company go, which commune a city means, which legal unit matches, which founding year to trust. Two warnings flag companies that may have been recorded twice in a new collection.
 
