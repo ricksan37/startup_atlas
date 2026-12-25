@@ -73,6 +73,7 @@ resolved as (
             when corrections.department_code is not null then 'department_only'
             when corrections.region_code is not null then 'region_only'
             when corrections.is_foreign then 'foreign'
+            when corrections.is_unreliable then 'unreliable'
             when most_populous_by_name.communes_with_this_name = 1 then 'exact'
             when most_populous_by_name.communes_with_this_name > 1 then 'most_populous_homonym'
             else 'unmatched'
@@ -100,7 +101,7 @@ final as (
         commune_points.latitude,
         commune_points.longitude
     from resolved
-    -- Foreign, department-only and region-only corrections carry no commune:
+    -- Foreign, unreliable, department-only and region-only corrections carry no commune:
     -- this join leaves them null.
     left join communes
         on resolved.match_method in ('correction', 'exact', 'most_populous_homonym')

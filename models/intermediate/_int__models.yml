@@ -90,14 +90,14 @@ models:
         description: >
           How the city was resolved: correction (city_corrections seed), exact
           (one commune with this name), most_populous_homonym (several communes,
-          the most populous kept), department_only, region_only, foreign or
-          unmatched. Tells certain placements from doubtful ones.
+          the most populous kept), department_only, region_only, foreign,
+          unreliable or unmatched. Tells certain placements from doubtful ones.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['correction', 'exact', 'most_populous_homonym', 'department_only',
-                         'region_only', 'foreign', 'unmatched']
+                         'region_only', 'foreign', 'unreliable', 'unmatched']
       - name: commune_code
         description: INSEE code of the commune; null when only a department, a region or a foreign place is known.
         data_tests:
@@ -331,8 +331,9 @@ unit_tests:
       A correction beats a more populous homonym (Saint-Denis); an uncorrected
       homonym takes the most populous commune (Montreuil); "St" reads as
       "Saint"; a department-only correction gets its region; a foreign city
-      has no commune; an unknown city stays unmatched; a
-      commune without a 2018 contour keeps its match and has no point.
+      has no commune; a name flagged unreliable has none either, even when a
+      commune bears it; an unknown city stays unmatched; a commune without a
+      2018 contour keeps its match and has no point.
     model: int_cities_geocoded
     given:
       - input: ref('stg_funding__rounds')
@@ -344,6 +345,7 @@ unit_tests:
           select 'Gironde' union all
           select 'London' union all
           select 'Franceau' union all
+          select 'Argueil' union all
           select null
       - input: ref('stg_geo__communes')
         rows:
@@ -352,15 +354,17 @@ unit_tests:
           - {commune_code: "93048", commune_name: Montreuil, city_key: montreuil, department_code: "93", department_name: Seine-Saint-Denis, region_code: "11", region_name: Île-de-France, population: 111934}
           - {commune_code: "85148", commune_name: Montreuil, city_key: montreuil, department_code: "85", department_name: Vendée, region_code: "52", region_name: Pays de la Loire, population: 818}
           - {commune_code: "35288", commune_name: Saint-Malo, city_key: saint malo, department_code: "35", department_name: Ille-et-Vilaine, region_code: "53", region_name: Bretagne, population: 47439}
+          - {commune_code: "76025", commune_name: Argueil, city_key: argueil, department_code: "76", department_name: Seine-Maritime, region_code: "28", region_name: Normandie, population: 349}
           - {commune_code: "33063", commune_name: Bordeaux, city_key: bordeaux, department_code: "33", department_name: Gironde, region_code: "75", region_name: Nouvelle-Aquitaine, population: 261804}
       - input: ref('stg_geo__commune_points')
         rows:
           - {commune_code: "35288", longitude: -1.9763, latitude: 48.6428}
       - input: ref('city_corrections')
         rows:
-          - {city_key: saint denis, commune_code: "93066", department_code: null, region_code: null, is_foreign: false}
-          - {city_key: gironde, commune_code: null, department_code: "33", region_code: null, is_foreign: false}
-          - {city_key: london, commune_code: null, department_code: null, region_code: null, is_foreign: true}
+          - {city_key: saint denis, commune_code: "93066", department_code: null, region_code: null, is_foreign: false, is_unreliable: false}
+          - {city_key: gironde, commune_code: null, department_code: "33", region_code: null, is_foreign: false, is_unreliable: false}
+          - {city_key: london, commune_code: null, department_code: null, region_code: null, is_foreign: true, is_unreliable: false}
+          - {city_key: argueil, commune_code: null, department_code: null, region_code: null, is_foreign: false, is_unreliable: true}
     expect:
       rows:
         - {city_key: saint denis, match_method: correction, commune_code: "93066", department_code: "93", latitude: null}
@@ -368,6 +372,7 @@ unit_tests:
         - {city_key: saint malo, match_method: exact, commune_code: "35288", department_code: "35", latitude: 48.6428}
         - {city_key: gironde, match_method: department_only, commune_code: null, department_code: "33", region_code: "75", latitude: null}
         - {city_key: london, match_method: foreign, commune_code: null, department_code: null, latitude: null}
+        - {city_key: argueil, match_method: unreliable, commune_code: null, department_code: null, latitude: null}
         - {city_key: franceau, match_method: unmatched, commune_code: null, department_code: null, latitude: null}
 
   - name: test_int_companies_sirene_matched_rules

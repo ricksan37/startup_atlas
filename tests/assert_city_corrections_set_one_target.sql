@@ -7,4 +7,5 @@ from {{ ref('city_corrections') }}
 where (commune_code is not null)::int
     + (department_code is not null)::int
     + (region_code is not null)::int
-    + coalesce(is_foreign, false)::int != 1
+    + coalesce(is_foreign, false)::int
+    + coalesce(is_unreliable, false)::int != 1

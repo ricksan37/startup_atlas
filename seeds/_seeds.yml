@@ -54,11 +54,12 @@ seeds:
   - name: city_corrections
     description: >
       Manual geocoding of city names the automatic match gets wrong or misses,
-      reviewed by hand on 2026-11-08: short names, typos, merged communes,
-      homonym traps (Saint-Denis is the one in Seine-Saint-Denis, not La
-      Réunion), department or region names typed as a city, and foreign cities.
-      Exactly one of commune_code, department_code, region_code or
-      is_foreign = true is set on each row.
+      reviewed by hand on 2026-11-08 and 2026-12-25: short names, typos, merged
+      communes, homonym traps (Évry is the one in Essonne, now
+      Évry-Courcouronnes, not the village in Yonne), department or region names
+      typed as a city, foreign cities, and names no company can be placed with.
+      Exactly one of commune_code, department_code, region_code,
+      is_foreign = true or is_unreliable = true is set on each row.
     config:
       column_types:
         city_key: varchar
@@ -66,12 +67,18 @@ seeds:
         department_code: varchar
         region_code: varchar
         is_foreign: boolean
+        is_unreliable: boolean
     columns:
       - name: city_key
         description: Key built by the city_key macro from the city as typed in the source.
         data_tests:
           - unique
           - not_null
+      - name: is_unreliable
+        description: >
+          True when the source gives this name to companies based elsewhere
+          (Argueil, 349 inhabitants, for companies of Paris and Labège) or when
+          nothing tells which of its homonyms is meant. They are placed nowhere.
 
   - name: company_merges
     description: >
