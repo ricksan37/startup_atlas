@@ -9,13 +9,13 @@ with companies as (
 
 rounds as (
 
-    select * from {{ ref('stg_funding__rounds') }}
+    select * from {{ ref('int_rounds_consolidated') }}
 
 ),
 
 exits as (
 
-    select * from {{ ref('stg_funding__exits') }}
+    select * from {{ ref('int_exits_consolidated') }}
 
 ),
 

@@ -4,7 +4,7 @@
 
 with rounds as (
 
-    select * from {{ ref('stg_funding__rounds') }}
+    select * from {{ ref('int_rounds_consolidated') }}
 
 ),
 

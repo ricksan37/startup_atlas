@@ -110,7 +110,8 @@ def group_by_city(companies: list[dict], place) -> list[dict]:
     """Return one group per commune, the largest first, its highest amounts first."""
     by_commune = defaultdict(list)
     for company in companies:
-        if company["latitude"] is not None:
+        # The map promises a funding round for every dot.
+        if company["latitude"] is not None and company["has_rounds"]:
             by_commune[company["commune_code"]].append(company)
     groups = []
     for members in by_commune.values():

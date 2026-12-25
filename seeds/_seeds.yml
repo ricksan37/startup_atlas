@@ -72,3 +72,61 @@ seeds:
         data_tests:
           - unique
           - not_null
+
+  - name: company_merges
+    description: >
+      Companies the source records twice, under two spellings, an old name or a
+      product name. Each pair was checked by hand on 2026-12-25: same website,
+      press article, or matching rounds and exits. One row per record to drop.
+      A company that changed both its name and its website can still be missing.
+    config:
+      column_types:
+        company_id: varchar
+        kept_company_id: varchar
+        kept_company_name: varchar
+        kept_company_city: varchar
+        proof: varchar
+    columns:
+      - name: company_id
+        description: Record dropped; its rounds and exits move to kept_company_id.
+        data_tests:
+          - unique
+          - not_null
+      - name: kept_company_id
+        data_tests:
+          - not_null
+      - name: kept_company_name
+        description: Name shown for the merged company.
+        data_tests:
+          - not_null
+      - name: kept_company_city
+        description: City to use when only the dropped record has a precise one; empty otherwise.
+      - name: proof
+        description: Page or facts showing that both records are one company.
+        data_tests:
+          - not_null
+
+  - name: round_duplicates
+    description: >
+      Funding rounds the source records twice, checked by hand on 2026-12-25.
+      One row per round to drop; the round kept is the better documented one.
+      Two rounds of the same amount are not always one: an equity round and a
+      loan signed together both stay.
+    config:
+      column_types:
+        round_id: varchar
+        kept_round_id: varchar
+        proof: varchar
+    columns:
+      - name: round_id
+        data_tests:
+          - unique
+          - not_null
+      - name: kept_round_id
+        description: Round that stays in the totals.
+        data_tests:
+          - not_null
+      - name: proof
+        description: Page or facts showing that the money was raised once.
+        data_tests:
+          - not_null

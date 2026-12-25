@@ -100,12 +100,12 @@ unit_tests:
           - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha}
           - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
           - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
-      - input: ref('stg_funding__rounds')
+      - input: ref('int_rounds_consolidated')
         rows:
           - {round_id: "10000000-0000-0000-0000-000000000001", company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2020-03-01, stage: Seed, amount_eur: 1000000}
           - {round_id: "10000000-0000-0000-0000-000000000002", company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2022-06-01, stage: Series A, amount_eur: null}
           - {round_id: "10000000-0000-0000-0000-000000000003", company_id: "00000000-0000-0000-0000-00000000000b", round_date: 2021-01-01, stage: Seed, amount_eur: 500000}
-      - input: ref('stg_funding__exits')
+      - input: ref('int_exits_consolidated')
         rows: []
     expect:
       rows:

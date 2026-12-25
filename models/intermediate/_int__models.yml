@@ -1,8 +1,38 @@
 models:
+  - name: int_rounds_consolidated
+    description: >
+      One row per real funding round. Rounds of a company recorded twice by the
+      source move to the record kept (company_merges seed), and rounds recorded
+      twice, or credited to the wrong company, are dropped (round_duplicates seed), so no amount is counted twice.
+      Every model that counts rounds reads this one rather than staging.
+    columns:
+      - name: round_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        description: Company the round belongs to, after merging duplicate records.
+        data_tests:
+          - not_null
+
+  - name: int_exits_consolidated
+    description: >
+      One row per exit, attached to the company record kept when the source holds
+      the company twice (company_merges seed).
+    columns:
+      - name: exit_id
+        data_tests:
+          - unique
+          - not_null
+      - name: company_id
+        description: Company the exit belongs to, after merging duplicate records.
+        data_tests:
+          - not_null
+
   - name: int_companies_joined
     description: >
-      One row per company found in the funding rounds, the exits, or both.
-      Companies known only through an exit have no city, founding year or
+      One row per company found in the funding rounds, the exits, or both, after
+      merging the companies the source records twice. Companies known only through an exit have no city, founding year or
       sectors, because the exits endpoint does not provide them.
       Geography comes from int_cities_geocoded, so every mart shares the same
       company attributes.
@@ -12,7 +42,9 @@ models:
           - unique
           - not_null
       - name: has_rounds
-        description: True when at least one funding round is recorded; false for exit-only companies.
+        description: >
+          True when at least one real funding round is recorded; false for
+          exit-only companies, and when the only round was a duplicate.
       - name: has_exit
         description: True when the company has at least one exit (acquisition, IPO, merger and others).
 
@@ -33,7 +65,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_funding__rounds')
+                to: ref('int_rounds_consolidated')
                 field: round_id
       - name: investor_key
         description: Lower-case name without accents, spaces or punctuation, after manual merges; identifies one investor.
@@ -99,7 +131,13 @@ models:
                 values: ['exact_department', 'exact_national', 'exact_tie_break_department',
                          'exact_tie_break_national', 'ambiguous', 'partial', 'no_match']
       - name: siren
-        description: SIREN of the matched legal unit; null unless the match is exact.
+        description: >
+          SIREN of the matched legal unit; null unless the match is exact. Two
+          companies on one SIREN are often one company recorded twice.
+        data_tests:
+          - unique:
+              config:
+                severity: warn
       - name: headcount_band_code
         description: INSEE headcount band code of the legal unit ('NN' when not filled).
       - name: head_office_address
@@ -115,7 +153,8 @@ unit_tests:
       A company with two rounds gives one row; a company in both sources keeps
       the city from its rounds and has both flags; an exit-only company has no
       city and has_rounds false; a geocoded city brings its commune, an
-      ungeocoded one leaves it null.
+      ungeocoded one leaves it null; a company recorded twice gives one row,
+      with the name and city set by the seed, and the exit of the other record.
     model: int_companies_joined
     given:
       - input: ref('stg_funding__rounds')
@@ -123,10 +162,25 @@ unit_tests:
           - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris}
           - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris}
           - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon}
+          - {company_id: "00000000-0000-0000-0000-00000000000d", company_name: Delta SA, company_city: Paris}
       - input: ref('stg_funding__exits')
         rows:
           - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
           - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
+          - {company_id: "00000000-0000-0000-0000-00000000000e", company_name: Delta}
+      - input: ref('int_rounds_consolidated')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000a"}
+          - {company_id: "00000000-0000-0000-0000-00000000000b"}
+          - {company_id: "00000000-0000-0000-0000-00000000000d"}
+      - input: ref('int_exits_consolidated')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000b"}
+          - {company_id: "00000000-0000-0000-0000-00000000000c"}
+          - {company_id: "00000000-0000-0000-0000-00000000000d"}
+      - input: ref('company_merges')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000e", kept_company_id: "00000000-0000-0000-0000-00000000000d", kept_company_name: Delta, kept_company_city: Lyon}
       - input: ref('int_cities_geocoded')
         rows:
           - {city_key: paris, commune_code: "75056", department_code: "75"}
@@ -135,6 +189,31 @@ unit_tests:
         - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha, company_city: Paris, has_rounds: true, has_exit: false, commune_code: "75056"}
         - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta, company_city: Lyon, has_rounds: true, has_exit: true, commune_code: null}
         - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma, company_city: null, has_rounds: false, has_exit: true}
+        - {company_id: "00000000-0000-0000-0000-00000000000d", company_name: Delta, company_city: Lyon, has_rounds: true, has_exit: true, commune_code: null}
+
+  - name: test_int_rounds_consolidated_moves_and_drops
+    description: >
+      A round of a merged company moves to the company kept; a round listed as a
+      duplicate is dropped; any other round is untouched.
+    model: int_rounds_consolidated
+    given:
+      - input: ref('stg_funding__rounds')
+        rows:
+          - {round_id: "10000000-0000-0000-0000-000000000001", company_id: "00000000-0000-0000-0000-00000000000a", amount_eur: 1000000}
+          - {round_id: "10000000-0000-0000-0000-000000000002", company_id: "00000000-0000-0000-0000-00000000000b", amount_eur: 1000000}
+          - {round_id: "10000000-0000-0000-0000-000000000003", company_id: "00000000-0000-0000-0000-00000000000b", amount_eur: 2000000}
+          - {round_id: "10000000-0000-0000-0000-000000000004", company_id: "00000000-0000-0000-0000-00000000000c", amount_eur: 3000000}
+      - input: ref('company_merges')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-00000000000b", kept_company_id: "00000000-0000-0000-0000-00000000000a"}
+      - input: ref('round_duplicates')
+        rows:
+          - {round_id: "10000000-0000-0000-0000-000000000002", kept_round_id: "10000000-0000-0000-0000-000000000001"}
+    expect:
+      rows:
+        - {round_id: "10000000-0000-0000-0000-000000000001", company_id: "00000000-0000-0000-0000-00000000000a", amount_eur: 1000000}
+        - {round_id: "10000000-0000-0000-0000-000000000003", company_id: "00000000-0000-0000-0000-00000000000a", amount_eur: 2000000}
+        - {round_id: "10000000-0000-0000-0000-000000000004", company_id: "00000000-0000-0000-0000-00000000000c", amount_eur: 3000000}
 
   - name: test_int_round_investors_normalized_merges_and_names
     description: >
@@ -144,7 +223,7 @@ unit_tests:
       is dropped; a joined name gives one row per investor and names none of them.
     model: int_round_investors_normalized
     given:
-      - input: ref('stg_funding__rounds')
+      - input: ref('int_rounds_consolidated')
         format: sql
         rows: |
           select '00000000-0000-0000-0000-000000000001'::uuid as round_id, ['BPI France', 'Bpifrance', 'Alven'] as investors
@@ -233,7 +312,7 @@ unit_tests:
           - {company_id: "00000000-0000-0000-0000-00000000000e", company_name: Epsilon, commune_code: "75056", city_is_foreign: false}
           - {company_id: "00000000-0000-0000-0000-00000000000f", company_name: Zeta, commune_code: "75056", city_is_foreign: false}
           - {company_id: "00000000-0000-0000-0000-000000000010", company_name: Abroad, commune_code: null, city_is_foreign: true}
-      - input: ref('stg_funding__rounds')
+      - input: ref('int_rounds_consolidated')
         rows:
           - {company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2020-01-01}
           - {company_id: "00000000-0000-0000-0000-00000000000b", round_date: 2020-01-01}

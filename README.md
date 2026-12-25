@@ -4,6 +4,8 @@ An atlas of French start-ups and scale-ups, built from public funding rounds.
 
 The map shows one dot per company, grouped by city. Search a company by name, or filter by sector, region, amount raised or investors, then open a city to list its companies, each linked to its Tech.eu page.
 
+Companies and rounds that the source records twice are merged, each with its proof in `seeds/`. A company that changed both its name and its website can still appear twice.
+
 Two filters were left out on purpose: founding year is known for only 49% of the companies on the map, and 46% have "Other" as their latest funding stage.
 
 ## Data source

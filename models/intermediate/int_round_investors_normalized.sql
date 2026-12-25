@@ -7,7 +7,7 @@
 
 with rounds as (
 
-    select round_id, investors from {{ ref('stg_funding__rounds') }}
+    select round_id, investors from {{ ref('int_rounds_consolidated') }}
 
 ),
 
