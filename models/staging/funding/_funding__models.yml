@@ -24,13 +24,13 @@ models:
       - name: company_city
         description: City as typed by the source, trimmed; empty strings become null. Spelling is normalised later, in the intermediate layer.
       - name: company_founded_year
-        description: Founding year when the source knows it; mostly null, to be filled from SIRENE in lot 5.
+        description: Founding year when the source knows it; mostly null.
       - name: company_sectors
         description: List of sectors from the API's closed list; a company can carry several.
       - name: source_tier
         description: Quality tier the API gives the news source of the round.
       - name: confidence
-        description: API confidence in the round record (high, low or none). Kept so the cockpit can hide low-confidence rounds.
+        description: API confidence in the round record (high, low or none). Kept so an analysis can leave doubtful rounds out.
       - name: dump_date
         description: Collection date of the dump the row comes from, read from its folder name.
 
@@ -48,5 +48,10 @@ models:
           - not_null
       - name: exit_type
         description: Exit type as given by the API, with 'mergers' folded into 'merger' (same meaning, two spellings).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['acquisition', 'merger', 'buyout', 'leveraged buyout', 'ipo',
+                         'post ipo equity', 'ico']
       - name: exit_value_eur
-        description: Exit value in EUR; mostly undisclosed.
+        description: Exit value in EUR; mostly undisclosed, then null (the API stores 0 for some).

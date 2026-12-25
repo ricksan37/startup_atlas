@@ -53,7 +53,7 @@ models:
       One row per funding round and investor. Spelling variants are merged by an
       automatic key, then by the manual merges of the investor_aliases seed, and
       names that join several investors are split by the investor_splits seed, so
-      the investor filter of the cockpit counts each investor once per round.
+      the investor filter of the map counts each investor once per round.
     columns:
       - name: round_investor_id
         description: Round id and investor key joined by '|', the grain of the model.
@@ -79,7 +79,7 @@ models:
   - name: int_cities_geocoded
     description: >
       One row per distinct city key found in funding rounds, placed on a
-      commune when possible so the cockpit can map companies and filter them
+      commune when possible so companies can be mapped and filtered
       by department and region. Join to companies with the city_key macro.
     columns:
       - name: city_key
@@ -91,7 +91,7 @@ models:
           How the city was resolved: correction (city_corrections seed), exact
           (one commune with this name), most_populous_homonym (several communes,
           the most populous kept), department_only, region_only, foreign or
-          unmatched. Lets the cockpit flag uncertain placements.
+          unmatched. Tells certain placements from doubtful ones.
         data_tests:
           - not_null
           - accepted_values:

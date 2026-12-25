@@ -1,6 +1,6 @@
-{# One row per funding round, widened with the company attributes the
-   cockpit's timeline filters on, so it needs no join at display time. The
-   company attributes come from int_companies_joined, like dim_companies. #}
+{# One row per funding round, widened with company attributes so rounds can be
+   filtered without a join. These attributes come from int_companies_joined,
+   like those of dim_companies. #}
 
 with rounds as (
 

@@ -1,5 +1,5 @@
 {# One row per company with its funding and exit summary, read as is by the
-   cockpit's company list, map and company card. #}
+   map: dots, lists and company card. #}
 
 with companies as (
 

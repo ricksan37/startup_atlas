@@ -25,7 +25,8 @@ renamed as (
         date as exit_date,
         -- The API uses both spellings for the same exit type.
         case when type = 'mergers' then 'merger' else type end as exit_type,
-        valueEur as exit_value_eur,
+        -- The API stores 0 when the value was not disclosed, as for rounds.
+        case when valueEur > 0 then valueEur end as exit_value_eur,
         nullif(trim(currency), '') as currency,
         nullif(trim({{ repair_mojibake("acquirors") }}), '') as acquirers,
         nullif(trim(acquirorHqCountry), '') as acquirer_hq_country,

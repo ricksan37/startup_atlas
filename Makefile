@@ -22,9 +22,9 @@ build:
 	$(DBT) build $(if $(SELECT),--select $(SELECT)) $(if $(EXCLUDE),--exclude $(EXCLUDE)) \
 		--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'
 
-# JSON files for the cockpit page, read from the marts built by `make build`.
+# JSON files for the map, read from the marts built by `make build`.
 export:
-	.venv/bin/python scripts/export_cockpit.py
+	.venv/bin/python scripts/export_marts.py
 
 # The map page, one file in site/, from the files of `make export`.
 map:

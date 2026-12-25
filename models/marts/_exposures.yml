@@ -1,0 +1,16 @@
+exposures:
+  - name: startup_atlas_map
+    label: Startup Atlas map
+    type: application
+    maturity: high
+    description: >
+      Static page with one dot per funded company, grouped by city, with search
+      and filters. Built by `make export` then `make map`, from JSON files of the
+      marts below: renaming or removing one of their columns can break the page.
+    depends_on:
+      - ref('dim_companies')
+      - ref('fct_rounds')
+      - ref('dim_investors')
+      - ref('bridge_round_investors')
+    owner:
+      name: Riccardo Santini

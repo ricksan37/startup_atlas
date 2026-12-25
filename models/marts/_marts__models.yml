@@ -1,43 +1,133 @@
 models:
   - name: dim_companies
     description: >
-      One row per company found in the funding rounds or the exits, with its
-      geography, funding summary and latest exit. Source of the cockpit's
-      company list, map and company card. Totals only add disclosed amounts.
+      One row per company found in the funding rounds or the exits, once the
+      companies recorded twice are merged. Holds its geography, funding summary
+      and latest exit: everything the map shows about a company. Totals only add
+      disclosed amounts.
     columns:
       - name: company_id
+        description: Id of the Tech.eu record kept for the company.
         data_tests:
           - unique
           - not_null
+      - name: company_name
+        description: Name given by the source once its encoding is repaired, or the name set by company_merges for a merged company.
+      - name: company_country
+        description: Country given by the source. Always France, because the collection asks for French companies only.
+      - name: company_city
+        description: City as typed by the source, or set by company_merges for a merged company; null when unknown.
+      - name: company_founded_year
+        description: Founding year given by the source; missing for most companies, so not offered as a filter.
+      - name: company_sectors
+        description: List of sectors from the closed list of the API. Empty when the source gives none, null when the company is only known through an exit.
+      - name: company_url
+        description: Tech.eu page of the record kept. For a merged company, its total can be lower than disclosed_raised_eur, which adds both records.
+      - name: has_rounds
+        description: True when at least one real funding round is recorded. The map only shows these companies.
+      - name: has_exit
+        description: True when the source records an exit (acquisition, IPO, merger and others).
+      - name: city_match_method
+        description: How the city was placed, from exact to unmatched; the values are listed in int_cities_geocoded. Null when the city is unknown.
+      - name: city_is_foreign
+        description: True when the city is abroad although the source files the company under France; null when the city is unknown.
+      - name: commune_code
+        description: INSEE code of the commune, not the postal code; null when the city is unknown, foreign, or only gives a department or a region.
+      - name: commune_name
+        description: Official name of the commune, shown instead of company_city.
+      - name: department_code
+        description: INSEE department code ('75', '2A', '971'); known without a commune when the source gives a department as the city.
+      - name: department_name
+        description: Department name, for display.
+      - name: region_code
+        description: INSEE code of the region, in its 2016 borders; known without a department when the source gives a region as the city.
+      - name: region_name
+        description: Region name; read by the region filter of the map.
+      - name: latitude
+        description: Latitude of the centroid of the commune, in degrees. A point for the city, never the address of the company.
+      - name: longitude
+        description: Longitude of the same centroid, in degrees.
+      - name: rounds_count
+        description: Number of funding rounds, duplicates left out; 0 for a company only known through an exit.
+      - name: disclosed_rounds_count
+        description: Rounds whose amount is known; lower than rounds_count when disclosed_raised_eur misses some money.
+      - name: first_round_date
+        description: Date of the oldest round recorded, which may not be the first one the company raised.
+      - name: last_round_date
+        description: Date of the most recent round recorded.
       - name: last_round_stage
         description: Stage of the most recent round; same-day rounds are ordered by amount, then id.
       - name: disclosed_raised_eur
-        description: Sum of the rounds whose amount is known; null when none is. Not a complete total unless is_raised_total_complete.
+        description: Sum of the rounds whose amount is known, debt and grants included; null when none is. Not a complete total unless is_raised_total_complete.
       - name: is_raised_total_complete
         description: True when every round of the company has a known amount, so disclosed_raised_eur can be shown as the total raised; null for a company with no round.
+      - name: largest_round_eur
+        description: Largest single round with a known amount, in euros.
       - name: exit_type
-        description: Type of the latest exit; null when the company has none.
+        description: Type of the latest exit; null when the company has none, and for a few exits the source does not qualify (see has_exit).
+      - name: exit_date
+        description: Date of the latest exit.
+      - name: exit_acquirers
+        description: Buyers named by the source for the latest exit, as free text; usually null for an IPO.
 
   - name: fct_rounds
     description: >
-      One row per funding round, widened with the attributes of the funded
-      company (name, sectors, geography, founding year, exit) so the cockpit's
-      timeline can filter without a join. Company attributes come from the same
-      model as dim_companies.
+      One row per real funding round, duplicates left out. Widened with the
+      attributes of the funded company, so rounds can be filtered by sector or
+      place without a join. These attributes come from the same model as
+      dim_companies, so both tables always agree.
     columns:
       - name: round_id
+        description: Id of the round in Tech.eu.
         data_tests:
           - unique
           - not_null
       - name: company_id
+        description: Company funded, after merging duplicate records.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_companies')
                 field: company_id
+      - name: round_date
+        description: Date given by the source. Often the first day of a month, above all before 2018, so read it to the month.
+      - name: stage
+        description: Stage given by the source; 'Other' means it does not know the series.
+      - name: amount_eur
+        description: Amount in euros, converted at the ECB rate of the round date; null when undisclosed.
+      - name: currency
+        description: Currency of the amount before conversion; null when the source does not give it.
       - name: investors_count
-        description: Distinct investors in the round after merging spelling variants.
+        description: Distinct investors in the round after merging spelling variants; 0 when the source names none, which does not mean there were none.
+      - name: source_tier
+        description: Quality tier the API gives the news source (tier1, established, own, shortener or unknown); null when the round has no source.
+      - name: confidence
+        description: Confidence of the API in the round (high, low or none); lets an analysis leave doubtful rounds out.
+      - name: round_url
+        description: Tech.eu page of the round, to cite with any figure taken from it.
+      - name: company_name
+        description: Same as in dim_companies.
+      - name: company_sectors
+        description: Same as in dim_companies.
+      - name: company_founded_year
+        description: Same as in dim_companies.
+      - name: company_city
+        description: City as typed by the source, kept to explain a doubtful placement; null when unknown.
+      - name: commune_code
+        description: INSEE code of the commune, not the postal code; null when the city is unknown, foreign, or only gives a department or a region.
+      - name: department_code
+        description: INSEE department code ('75', '2A', '971'); known without a commune when the source gives a department as the city.
+      - name: department_name
+        description: Department name, for display.
+      - name: region_code
+        description: INSEE code of the region, in its 2016 borders; known without a department when the source gives a region as the city.
+      - name: region_name
+        description: Region name; read by the region filter of the map.
+      - name: city_is_foreign
+        description: Same as in dim_companies.
+      - name: company_has_exit
+        description: has_exit of dim_companies. The exit can come after this round.
 
   - name: dim_investors
     description: >
@@ -46,26 +136,42 @@ models:
       give each investor's share of a round.
     columns:
       - name: investor_key
+        description: Lower-case name without accents, spaces or punctuation, after the manual merges; identifies the investor.
         data_tests:
           - unique
           - not_null
+      - name: investor_name
+        description: Name to show, set by the investor_display_names seed or else the most frequent spelling.
+      - name: rounds_count
+        description: Rounds the investor took part in; several rounds of one company all count.
+      - name: companies_count
+        description: Distinct companies backed. The map recounts them, on the companies it shows.
+      - name: first_round_date
+        description: Date of its oldest round recorded.
+      - name: last_round_date
+        description: Date of its most recent round recorded.
       - name: rounds_by_stage
         description: Map of stage to the number of rounds the investor took part in at that stage.
 
   - name: bridge_round_investors
-    description: One row per round and investor, read by the cockpit's investor filter.
+    description: >
+      One row per round and investor: a round has several investors and an
+      investor several rounds. Read by the investor filter of the map.
     columns:
       - name: round_investor_id
+        description: Round id and investor key joined by '|'; only there to test that a pair appears once.
         data_tests:
           - unique
           - not_null
       - name: round_id
+        description: Round in fct_rounds.
         data_tests:
           - relationships:
               arguments:
                 to: ref('fct_rounds')
                 field: round_id
       - name: investor_key
+        description: Investor in dim_investors.
         data_tests:
           - relationships:
               arguments:
@@ -73,18 +179,25 @@ models:
                 field: investor_key
 
   - name: bridge_company_sectors
-    description: One row per company and sector; a company with several sectors appears under each.
+    description: >
+      One row per company and sector, to count companies by sector with a plain
+      join. A company with several sectors appears under each, so the counts add
+      up to more than the number of companies.
     columns:
       - name: company_sector_id
+        description: Company id and sector joined by '|'; only there to test that a pair appears once.
         data_tests:
           - unique
           - not_null
       - name: company_id
+        description: Company in dim_companies.
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_companies')
                 field: company_id
+      - name: sector
+        description: One sector from the closed list of the API.
 
 unit_tests:
   - name: test_dim_companies_funding_summary

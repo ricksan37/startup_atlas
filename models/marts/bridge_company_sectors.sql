@@ -1,5 +1,5 @@
-{# One row per company and sector: a company can carry several sectors, and
-   the cockpit's sector filter must find it under each of them. #}
+{# One row per company and sector: a company can carry several sectors, and a
+   count by sector must find it under each of them. #}
 
 with companies as (
 

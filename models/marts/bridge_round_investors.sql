@@ -1,4 +1,4 @@
-{# One row per round and investor: what the cockpit's investor filter reads. #}
+{# One row per round and investor: what the investor filter of the map reads. #}
 
 select
     round_investor_id,

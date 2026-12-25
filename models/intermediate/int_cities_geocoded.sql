@@ -100,7 +100,8 @@ final as (
         commune_points.latitude,
         commune_points.longitude
     from resolved
-    -- Foreign and region-only corrections carry no commune, so this join leaves them null.
+    -- Foreign, department-only and region-only corrections carry no commune:
+    -- this join leaves them null.
     left join communes
         on resolved.match_method in ('correction', 'exact', 'most_populous_homonym')
         and resolved.commune_code = communes.commune_code

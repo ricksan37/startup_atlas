@@ -1,7 +1,7 @@
-"""Export the dbt marts as JSON files for the cockpit page.
+"""Export the dbt marts as JSON files for the map page.
 
-The cockpit is a static page with no database: it reads these files, published
-next to it. Each table is written column-wise ({"columns": [...], "rows": [[...]]})
+The map is a static page with no database: scripts/build_map.py writes the data
+it needs into the page from these files. Each table is written column-wise ({"columns": [...], "rows": [[...]]})
 because repeating every key on every row would roughly double the size.
 Run after `make build`, with `make export`; files land in export/, which Git ignores.
 """

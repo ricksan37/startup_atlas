@@ -15,8 +15,39 @@ Funding rounds and exits come from the [Tech.eu Funding Explorer](https://fundin
 ## Stack
 
 - Python (standard library) for collection: timestamped raw dumps.
-- dbt with DuckDB for staging and marts; all filtering happens in the model, none at collection time.
+- dbt with DuckDB for the model, its tests and its documentation; all filtering happens there, none at collection time.
 - A static web page for the map: one HTML file, no library.
+
+## Data model
+
+```mermaid
+flowchart LR
+    F[Tech.eu rounds and exits] --> SF[staging: funding]
+    G[Communes and points] --> SG[staging: geo]
+    S[SIRENE search] --> SS[staging: sirene]
+    SF --> D[Rounds and exits without duplicates]
+    SF --> C[Cities placed on a commune]
+    SG --> C
+    D --> J[Companies, one row each]
+    C --> J
+    D --> I[Investors, spellings merged]
+    J --> M[Marts]
+    D --> M
+    I --> M
+    SS --> L[SIRENE matching, not used by the marts yet]
+    J --> L
+    M --> P[Map]
+```
+
+| Mart | One row per |
+|---|---|
+| `dim_companies` | company, with its place, funding summary and latest exit |
+| `fct_rounds` | funding round |
+| `dim_investors` | investor |
+| `bridge_round_investors` | round and investor |
+| `bridge_company_sectors` | company and sector |
+
+Every column of the marts is documented in `models/marts/_marts__models.yml`. Manual decisions (merged companies and investors, corrected cities) live in `seeds/`, never in the SQL. Unit tests cover the rules that decide something: where the rounds of a merged company go, which commune a city means, which legal unit matches. Two warnings flag companies that may have been recorded twice in a new collection.
 
 ## How to run
 
@@ -69,3 +100,7 @@ SELECT date, company.name, company.city, stage, amountEur
 FROM read_json_auto('data/raw/<date>/rounds.jsonl')
 ORDER BY date DESC;
 ```
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The data is not part of this repository and keeps the licences of its sources ([SOURCES.md](SOURCES.md)).
