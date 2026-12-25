@@ -4,7 +4,7 @@ DBT := .venv/bin/dbt --profiles-dir .
 # dbt 2 runs unit tests locally on DuckDB only behind this experimental flag.
 export DBT_ENGINE_EXPERIMENTAL_LOCAL_UNIT_TESTS := true
 
-.PHONY: collect debug build export map sirene
+.PHONY: collect debug build export map publish sirene
 
 collect:
 	python3 extract/fetch_funding.py
@@ -29,6 +29,11 @@ export:
 # The map page, one file in site/, from the files of `make export`.
 map:
 	python3 scripts/build_map.py
+
+# Copy the checked page to docs/, which GitHub Pages serves after a push.
+publish:
+	mkdir -p docs
+	cp site/index.html docs/index.html
 
 # Search every company in SIRENE (about 25 minutes, resumes if stopped).
 sirene:

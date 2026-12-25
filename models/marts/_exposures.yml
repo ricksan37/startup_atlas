@@ -3,6 +3,7 @@ exposures:
     label: Startup Atlas map
     type: application
     maturity: high
+    url: https://ricksan37.github.io/startup_atlas/
     description: >
       Static page with one dot per funded company, grouped by city, with search
       and filters, and a timeline of the amounts raised each year. Built by `make export` then `make map`, from JSON files of the

@@ -1,6 +1,8 @@
-# startup_atlas_fr
+# Startup Atlas
 
 An atlas of French start-ups and scale-ups, built from public funding rounds.
+
+**[Open the map](https://ricksan37.github.io/startup_atlas/)** (in French)
 
 The map shows one dot per company, grouped by city. Search a company by name, or filter by sector, region, amount raised or investors, then open a city to list its companies, each linked to its Tech.eu page.
 
@@ -89,6 +91,8 @@ make export
 make map
 ```
 
+The map online is the copy in `docs/`, served by GitHub Pages. Once the new page is checked, `make publish` replaces that copy; the next push puts it online.
+
 Read the data profile, which documents coverage, quality and the rules handed to dbt:
 
 ```sh
@@ -105,4 +109,4 @@ ORDER BY date DESC;
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The data is not part of this repository and keeps the licences of its sources ([SOURCES.md](SOURCES.md)).
+The code is under the [MIT licence](LICENSE). The data shown on the map keeps the licences of its sources ([SOURCES.md](SOURCES.md)).
