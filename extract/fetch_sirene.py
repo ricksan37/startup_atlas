@@ -1,11 +1,11 @@
 """Search every company of the atlas in SIRENE, through the API Recherche d'entreprises.
 
-For each company in dim_companies, ask for its name within its department,
+For each company of int_companies_joined, ask for its name within its department,
 then, when nothing comes back, without the department (head offices are often
 registered elsewhere). Candidates are written raw to data/raw/<date>/
 sirene_search.jsonl; choosing the right one is dbt's job, so the rule stays
 testable. Company officers ("dirigeants") are never kept: they name people.
-Run after `make build`, with `make sirene`. Resumes where it stopped.
+Run after `make build SELECT="+int_companies_joined"`, with `make sirene`. Resumes where it stopped.
 """
 
 import json
@@ -70,7 +70,7 @@ def main() -> int:
     con = duckdb.connect(str(warehouse), read_only=True)
     companies = con.execute(
         "select cast(company_id as varchar), company_name, department_code "
-        "from dim_companies where coalesce(city_is_foreign, false) = false"
+        "from int_companies_joined where coalesce(city_is_foreign, false) = false"
     ).fetchall()
     con.close()
 

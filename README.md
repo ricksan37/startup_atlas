@@ -6,7 +6,9 @@ The map shows one dot per company, grouped by city. Search a company by name, or
 
 Companies and rounds that the source records twice are merged, each with its proof in `seeds/`. A company that changed both its name and its website can still appear twice.
 
-Two filters were left out on purpose: founding year is known for only 49% of the companies on the map, and 46% have "Other" as their latest funding stage.
+The funding stage is left out of the filters on purpose: 46% of the companies have "Other" as their latest one.
+
+The founding year comes from two sources, because neither is safe alone: Tech.eu gives 2007 by default to many companies, and SIRENE is matched by name, so it can hold a namesake. A year is published when both agree or when only one is plausible, and left out when they contradict each other. It is known for 73% of the companies on the map, against 49% in Tech.eu.
 
 ## Data source
 
@@ -34,8 +36,11 @@ flowchart LR
     J --> M[Marts]
     D --> M
     I --> M
-    SS --> L[SIRENE matching, not used by the marts yet]
+    SS --> L[SIRENE matching]
     J --> L
+    L --> Y[Founding year, both sources compared]
+    J --> Y
+    Y --> M
     M --> P[Map]
 ```
 
@@ -47,7 +52,7 @@ flowchart LR
 | `bridge_round_investors` | round and investor |
 | `bridge_company_sectors` | company and sector |
 
-Every column of the marts is documented in `models/marts/_marts__models.yml`. Manual decisions (merged companies and investors, corrected cities) live in `seeds/`, never in the SQL. Unit tests cover the rules that decide something: where the rounds of a merged company go, which commune a city means, which legal unit matches. Two warnings flag companies that may have been recorded twice in a new collection.
+Every column of the marts is documented in `models/marts/_marts__models.yml`. Manual decisions (merged companies and investors, corrected cities) live in `seeds/`, never in the SQL. Unit tests cover the rules that decide something: where the rounds of a merged company go, which commune a city means, which legal unit matches, which founding year to trust. Two warnings flag companies that may have been recorded twice in a new collection.
 
 ## How to run
 
@@ -66,11 +71,13 @@ make collect
 
 This writes `data/raw/<date>/` with `rounds.jsonl`, `exits.jsonl` and `manifest.json` (calls, row counts, timestamps), plus `communes.json`, `commune_points.json` and `department_contours.geojson` with their manifests. An existing dump is never overwritten. Optionally, list expected company names in `config/witnesses.txt` (one per line, not tracked) to check they are present.
 
-Build the dbt models. The first build leaves out the SIRENE models, whose data is not collected yet; the DuckDB profile in the repository root writes to `data/warehouse.duckdb`:
+Build the list of companies, then search each one in SIRENE (about 25 minutes, resumes if stopped), then build everything. The DuckDB profile in the repository root writes to `data/warehouse.duckdb`:
 
 ```sh
 make debug
-make build EXCLUDE="source:sirene+"
+make build SELECT="+int_companies_joined"
+make sirene
+make build
 ```
 
 Export the marts as JSON (written to `export/`, not tracked), then build the map (written to `site/index.html`, not tracked):
@@ -78,13 +85,6 @@ Export the marts as JSON (written to `export/`, not tracked), then build the map
 ```sh
 make export
 make map
-```
-
-Optionally, match the companies to SIRENE legal units. The search reads the companies of the first build and takes about 25 minutes; the map does not use its result yet:
-
-```sh
-make sirene
-make build
 ```
 
 Read the data profile, which documents coverage, quality and the rules handed to dbt:

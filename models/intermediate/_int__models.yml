@@ -138,6 +138,8 @@ models:
           - unique:
               config:
                 severity: warn
+      - name: legal_form_code
+        description: INSEE code of the legal form; the first two digits give the family (55 to 57 are share companies).
       - name: headcount_band_code
         description: INSEE headcount band code of the legal unit ('NN' when not filled).
       - name: head_office_address
@@ -147,7 +149,81 @@ models:
       - name: needs_review
         description: True for ambiguous and partial matches and for exact matches created after the first round; these go to manual review.
 
+  - name: int_companies_founding_year
+    description: >
+      One row per company with the founding year that can be trusted. Tech.eu and
+      SIRENE are compared: the year is kept when they agree within a year, or
+      when only one of them is plausible, and left out when they contradict each
+      other. 2007 in Tech.eu never counts alone, because the source gives it by
+      default.
+    columns:
+      - name: company_id
+        data_tests:
+          - unique
+          - not_null
+      - name: founded_year
+        description: Year from SIRENE when it is confirmed or alone, from Tech.eu when it is alone; null for the other statuses.
+      - name: founded_year_status
+        description: >
+          confirmed (both sources, one year apart at most), sirene_only (a share
+          company created up to ten years before the first round), tech_eu_only,
+          conflicting (both plausible, two years apart or more) or unknown.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['confirmed', 'sirene_only', 'tech_eu_only', 'conflicting', 'unknown']
+
 unit_tests:
+  - name: test_int_companies_founding_year_statuses
+    description: >
+      Company 1, both sources one year apart, is confirmed with the SIRENE year;
+      2, two years apart, is conflicting; 3, 2007 in Tech.eu against 2013, takes
+      SIRENE; 4, 2007 alone, is unknown; 5, a unit far too old, leaves Tech.eu
+      alone; 6, a limited company, and 7, a match to review, are ignored; 8, 2007
+      in both, is confirmed.
+    model: int_companies_founding_year
+    given:
+      - input: ref('int_companies_joined')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-000000000001", company_founded_year: 2014}
+          - {company_id: "00000000-0000-0000-0000-000000000002", company_founded_year: 2014}
+          - {company_id: "00000000-0000-0000-0000-000000000003", company_founded_year: 2007}
+          - {company_id: "00000000-0000-0000-0000-000000000004", company_founded_year: 2007}
+          - {company_id: "00000000-0000-0000-0000-000000000005", company_founded_year: 2015}
+          - {company_id: "00000000-0000-0000-0000-000000000006", company_founded_year: null}
+          - {company_id: "00000000-0000-0000-0000-000000000007", company_founded_year: null}
+          - {company_id: "00000000-0000-0000-0000-000000000008", company_founded_year: 2007}
+      - input: ref('int_companies_sirene_matched')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-000000000001", created_on: 2015-06-01, legal_form_code: "5710", needs_review: false}
+          - {company_id: "00000000-0000-0000-0000-000000000002", created_on: 2016-06-01, legal_form_code: "5710", needs_review: false}
+          - {company_id: "00000000-0000-0000-0000-000000000003", created_on: 2013-06-01, legal_form_code: "5710", needs_review: false}
+          - {company_id: "00000000-0000-0000-0000-000000000005", created_on: 1990-06-01, legal_form_code: "5710", needs_review: false}
+          - {company_id: "00000000-0000-0000-0000-000000000006", created_on: 2013-06-01, legal_form_code: "5499", needs_review: false}
+          - {company_id: "00000000-0000-0000-0000-000000000007", created_on: 2013-06-01, legal_form_code: "5710", needs_review: true}
+          - {company_id: "00000000-0000-0000-0000-000000000008", created_on: 2007-06-01, legal_form_code: "5710", needs_review: false}
+      - input: ref('int_rounds_consolidated')
+        rows:
+          - {company_id: "00000000-0000-0000-0000-000000000001", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000002", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000003", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000004", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000005", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000006", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000007", round_date: 2017-01-01}
+          - {company_id: "00000000-0000-0000-0000-000000000008", round_date: 2017-01-01}
+    expect:
+      rows:
+        - {company_id: "00000000-0000-0000-0000-000000000001", founded_year: 2015, founded_year_status: confirmed}
+        - {company_id: "00000000-0000-0000-0000-000000000002", founded_year: null, founded_year_status: conflicting}
+        - {company_id: "00000000-0000-0000-0000-000000000003", founded_year: 2013, founded_year_status: sirene_only}
+        - {company_id: "00000000-0000-0000-0000-000000000004", founded_year: null, founded_year_status: unknown}
+        - {company_id: "00000000-0000-0000-0000-000000000005", founded_year: 2015, founded_year_status: tech_eu_only}
+        - {company_id: "00000000-0000-0000-0000-000000000006", founded_year: null, founded_year_status: unknown}
+        - {company_id: "00000000-0000-0000-0000-000000000007", founded_year: null, founded_year_status: unknown}
+        - {company_id: "00000000-0000-0000-0000-000000000008", founded_year: 2007, founded_year_status: confirmed}
+
   - name: test_int_companies_joined_one_row_per_company_rounds_win
     description: >
       A company with two rounds gives one row; a company in both sources keeps

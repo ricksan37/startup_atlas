@@ -150,6 +150,7 @@ final as (
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.siren end as siren,
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.legal_name end as legal_name,
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.created_on end as created_on,
+        case when chosen.exact_kind != 'ambiguous' then chosen.unit.legal_form_code end as legal_form_code,
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.headcount_band_code end as headcount_band_code,
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.headcount_band_year end as headcount_band_year,
         case when chosen.exact_kind != 'ambiguous' then chosen.unit.is_active end as is_active,

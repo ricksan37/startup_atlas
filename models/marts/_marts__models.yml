@@ -17,8 +17,10 @@ models:
         description: Country given by the source. Always France, because the collection asks for French companies only.
       - name: company_city
         description: City as typed by the source, or set by company_merges for a merged company; null when unknown.
-      - name: company_founded_year
-        description: Founding year given by the source; missing for most companies, so not offered as a filter.
+      - name: founded_year
+        description: Founding year, only when it can be trusted; null otherwise. Built by int_companies_founding_year from Tech.eu and SIRENE.
+      - name: founded_year_status
+        description: Why founded_year is known or not (confirmed, sirene_only, tech_eu_only, conflicting or unknown). Show it, or keep confirmed years only, when a single company matters.
       - name: company_sectors
         description: List of sectors from the closed list of the API. Empty when the source gives none, null when the company is only known through an exit.
       - name: company_url
@@ -110,8 +112,8 @@ models:
         description: Same as in dim_companies.
       - name: company_sectors
         description: Same as in dim_companies.
-      - name: company_founded_year
-        description: Same as in dim_companies.
+      - name: founded_year
+        description: Same as in dim_companies; with round_date, gives the age of the company when it raised.
       - name: company_city
         description: City as typed by the source, kept to explain a doubtful placement; null when unknown.
       - name: commune_code
@@ -213,6 +215,8 @@ unit_tests:
           - {company_id: "00000000-0000-0000-0000-00000000000a", company_name: Alpha}
           - {company_id: "00000000-0000-0000-0000-00000000000b", company_name: Beta}
           - {company_id: "00000000-0000-0000-0000-00000000000c", company_name: Gamma}
+      - input: ref('int_companies_founding_year')
+        rows: []
       - input: ref('int_rounds_consolidated')
         rows:
           - {round_id: "10000000-0000-0000-0000-000000000001", company_id: "00000000-0000-0000-0000-00000000000a", round_date: 2020-03-01, stage: Seed, amount_eur: 1000000}

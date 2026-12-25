@@ -14,6 +14,12 @@ companies as (
 
 ),
 
+founding_years as (
+
+    select * from {{ ref('int_companies_founding_year') }}
+
+),
+
 round_investors as (
 
     select * from {{ ref('int_round_investors_normalized') }}
@@ -46,7 +52,7 @@ final as (
 
         companies.company_name,
         companies.company_sectors,
-        companies.company_founded_year,
+        founding_years.founded_year,
         companies.company_city,
         companies.commune_code,
         companies.department_code,
@@ -58,6 +64,8 @@ final as (
     from rounds
     inner join companies
         on rounds.company_id = companies.company_id
+    left join founding_years
+        on rounds.company_id = founding_years.company_id
     left join investor_counts
         on rounds.round_id = investor_counts.round_id
 

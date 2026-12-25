@@ -24,7 +24,7 @@ models:
       - name: company_city
         description: City as typed by the source, trimmed; empty strings become null. Spelling is normalised later, in the intermediate layer.
       - name: company_founded_year
-        description: Founding year when the source knows it; mostly null.
+        description: Founding year as given by the source, mostly null. Do not use as is, see int_companies_founding_year.
       - name: company_sectors
         description: List of sectors from the API's closed list; a company can carry several.
       - name: source_tier

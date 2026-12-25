@@ -19,6 +19,12 @@ exits as (
 
 ),
 
+founding_years as (
+
+    select * from {{ ref('int_companies_founding_year') }}
+
+),
+
 round_summary as (
 
     select
@@ -56,7 +62,8 @@ final as (
         companies.company_name,
         companies.company_country,
         companies.company_city,
-        companies.company_founded_year,
+        founding_years.founded_year,
+        founding_years.founded_year_status,
         companies.company_sectors,
         companies.company_url,
         companies.has_rounds,
@@ -88,6 +95,8 @@ final as (
         latest_exit.exit_date,
         latest_exit.exit_acquirers
     from companies
+    left join founding_years
+        on companies.company_id = founding_years.company_id
     left join round_summary
         on companies.company_id = round_summary.company_id
     left join latest_exit

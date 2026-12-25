@@ -15,11 +15,11 @@ collect:
 debug:
 	$(DBT) debug
 
-# Build one part of the project with `make build SELECT=staging`, or leave one
-# out with EXCLUDE; without either the whole project is built. A selector that
-# matches nothing fails.
+# Build one part of the project with `make build SELECT=staging`; without
+# SELECT the whole project is built. A selector that matches nothing fails, and
+# `cautious` skips the tests that also need a model left out.
 build:
-	$(DBT) build $(if $(SELECT),--select $(SELECT)) $(if $(EXCLUDE),--exclude $(EXCLUDE)) \
+	$(DBT) build $(if $(SELECT),--select $(SELECT) --indirect-selection cautious) \
 		--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'
 
 # JSON files for the map, read from the marts built by `make build`.
