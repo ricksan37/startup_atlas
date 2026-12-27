@@ -110,6 +110,11 @@ FROM read_json_auto('data/raw/<date>/rounds.jsonl')
 ORDER BY date DESC;
 ```
 
+## What you can reuse
+
+- [Text macros](macros/text_cleaning.sql): dbt macros for DuckDB that repair the broken accents found in the source, and compare city or company names.
+- [SIRENE matching](models/intermediate/int_companies_sirene_matched.sql): the name must match first, then three tie-breaks apply. Doubtful cases are flagged for review.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The data shown on the map keeps the licences of its sources ([SOURCES.md](SOURCES.md)).
